@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -49,6 +48,12 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .options{display:grid;gap:8px}
 .options button{width:100%;text-align:right;background:#123d57;color:white;border:1px solid #57bdd255;box-shadow:none}
 .options button:disabled{opacity:.8}
+.order-area{background:#061b2e;border:1px solid #3d9d87;border-radius:14px;padding:12px;margin:12px 0}
+.order-picked{min-height:48px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:8px;border:1px dashed #70dcb1;border-radius:10px;margin:8px 0}
+.order-picked button{background:#1a7755;color:#fff}
+.order-bank{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.order-bank button{background:#17445e;color:#fff}
+.stage-note{color:#a9c4d4;font-size:13px;margin:8px 0}
 .character-wrap{display:flex;align-items:center;gap:16px;justify-content:center;flex-wrap:wrap}
 .avatar{width:150px;height:180px;flex:0 0 150px;filter:drop-shadow(0 8px 15px #0005)}
 .speech{background:#f1fff8;color:#08243a;border-radius:18px;padding:15px;max-width:430px;font-weight:bold;position:relative}
@@ -107,7 +112,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="progress"><i id="lessonProgress"></i></div>
 <h3>📚 كلمات احفظها واستمع لنطقها</h3>
 <div id="words"></div>
-<button onclick="startQuiz()">أنا مستعد للاختبار</button>
+<div id="levelActions"></div>
 <button class="dark" onclick="backToLevels()">رجوع للمستويات</button>
 </div>
 
@@ -154,7 +159,7 @@ const L=[
 ["Révision finale","المراجعة النهائية","اختبر ما تعلمته في الأكاديمية",["Ami|صديق","Bonjour|صباح الخير","Maison|منزل","Livre|كتاب","Apprendre|يتعلم"]]
 ];
 
-let name="",current=0,stars=0,points=0,unlocked=1,completed=[],qs=[],qi=0,score=0;
+let name="",current=0,stars=0,points=0,unlocked=1,completed=[],qs=[],qi=0,score=0,quizMode="practice",pickedWords=[],usedWords=[];
 const $=id=>document.getElementById(id);
 
 function load(){
@@ -218,16 +223,57 @@ L[i][3].forEach(w=>{
 let [fr,ar]=w.split("|");
 let d=document.createElement("div");
 d.className="word";
-let s=document.createElement("div");
-s.innerHTML="<b>"+fr+"</b><br><span>"+ar+"</span>";
+let word=document.createElement("div");
+word.innerHTML="<b>"+fr+"</b><br><span>"+ar+"</span>";
 let b=document.createElement("button");
 b.className="secondary";
 b.textContent="🔊 استمع";
 b.onclick=()=>speak(fr);
-d.append(s,b);
+d.append(word,b);
 $("words").appendChild(d);
 });
+const actions=$("levelActions");
+actions.innerHTML="";
+if(i<2){
+let b=document.createElement("button");
+b.textContent="أنا مستعد للاختبار";
+b.onclick=()=>startQuiz("basic");
+actions.appendChild(b);
+}else{
+let note=document.createElement("p");
+note.className="stage-note";
+note.textContent="ابدأ بالتدريب أولًا، وبعد إكماله سيفتح لك امتحان جديد بأسئلة مختلفة.";
+actions.appendChild(note);
+let practice=document.createElement("button");
+practice.textContent="ابدأ التدريب 📚";
+practice.onclick=()=>startQuiz("practice");
+actions.appendChild(practice);
+let exam=document.createElement("button");
+exam.className="secondary";
+exam.textContent="ابدأ الامتحان 🏆";
+exam.disabled=!hasPracticed(i);
+exam.onclick=()=>startQuiz("exam");
+actions.appendChild(exam);
+if(hasPracticed(i)){
+let done=document.createElement("p");
+done.className="stage-note";
+done.textContent="✓ أنهيت التدريب — الامتحان متاح الآن";
+actions.appendChild(done);
+}
+}
 $("lesson").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function hasPracticed(i){
+try{return JSON.parse(localStorage.getItem("kea_practiced")||"[]").includes(i+1)}
+catch(e){return false}
+}
+
+function markPracticed(){
+let arr=[];
+try{arr=JSON.parse(localStorage.getItem("kea_practiced")||"[]")}catch(e){}
+if(!arr.includes(current+1))arr.push(current+1);
+localStorage.setItem("kea_practiced",JSON.stringify(arr));
 }
 
 function speak(t){
@@ -246,56 +292,169 @@ while(choices.length<4&&candidates.length)choices.push(candidates.shift());
 return choices.sort(()=>Math.random()-.5);
 }
 
-function startQuiz(){
-let vocab=L[current][3],all=L.flatMap(x=>x[3]);
-qs=[];
-let meanings=[...new Set(all.map(x=>x.split("|")[1]))];
+const sentenceSets={
+easy:{
+practice:[
+"Le ciel est bleu|السماء زرقاء",
+"La pomme est rouge|التفاحة حمراء"
+],
+exam:[
+"La fleur est jaune|الزهرة صفراء",
+"Le chat est noir|القطة سوداء"
+]
+},
+middle:{
+practice:[
+"Je vais à l'école|أنا أذهب إلى المدرسة",
+"Mon frère aime le football|أخي يحب كرة القدم"
+],
+exam:[
+"Nous mangeons à la maison|نحن نأكل في المنزل",
+"Elle lit un livre intéressant|هي تقرأ كتابًا ممتعًا"
+]
+},
+long:{
+practice:[
+"Le matin, je prends mon petit déjeuner avec ma famille|في الصباح أتناول فطوري مع عائلتي",
+"Après l'école, nous jouons au parc avec nos amis|بعد المدرسة نلعب في الحديقة مع أصدقائنا"
+],
+exam:[
+"Le dimanche, mon frère regarde un film avec ses amis|يوم الأحد يشاهد أخي فيلمًا مع أصدقائه",
+"Quand il fait beau, les enfants jouent dehors|عندما يكون الطقس جميلًا يلعب الأطفال في الخارج"
+]
+},
+advanced:{
+practice:[
+"Parce qu'il pleut, nous restons à la maison et nous lisons|لأنه تمطر نبقى في المنزل ونقرأ",
+"La fille qui porte une robe rouge parle avec son professeur|الفتاة التي ترتدي فستانًا أحمر تتحدث مع معلمها"
+],
+exam:[
+"Même si je suis fatigué, je termine mes devoirs avant de dormir|حتى لو كنت متعبًا أنهي واجباتي قبل النوم",
+"Le garçon cherche le livre qu'il a laissé sur la table|يبحث الولد عن الكتاب الذي تركه على الطاولة"
+]
+}
+};
 
-for(let i=0;i<2;i++){
-let [fr,ar]=vocab[i%vocab.length].split("|");
-let opts=makeChoices(ar,meanings);
-qs.push({type:"اختيار من متعدد",q:"ما معنى الكلمة الفرنسية: "+fr+"؟",opts,ans:ar});
+function tierForLevel(level){
+if(level===3)return "easy";
+if(level<=10)return "middle";
+if(level<=20)return "long";
+return "advanced";
 }
 
-/* إصلاح سؤال أوجد المختلف */
-for(let i=0;i<2;i++){
-let base=[...vocab].sort(()=>Math.random()-.5).slice(0,3).map(x=>x.split("|")[0]);
+function shuffle(a){
+return [...a].sort(()=>Math.random()-.5);
+}
 
-let outside=L
-.filter((lesson,index)=>index!==current)
+function makeMeaningQuestion(vocab,all,idx){
+let pair=vocab[(idx+(quizMode==="exam"?2:0))%vocab.length].split("|");
+let meanings=[...new Set(all.map(x=>x.split("|")[1]).filter(x=>x&&x!==pair[1]))];
+return {
+type:"اختر المعنى الصحيح",
+q:"ما معنى الكلمة الفرنسية: "+pair[0]+"؟",
+opts:shuffle([pair[1],...shuffle(meanings).slice(0,3)]),
+ans:pair[1]
+};
+}
+
+function makeOddQuestion(vocab){
+let base=shuffle(vocab).slice(0,3).map(x=>x.split("|")[0]);
+let outside=L.filter((lesson,index)=>index!==current)
 .flatMap(lesson=>lesson[3].map(x=>x.split("|")[0]))
-.filter(word=>!base.includes(word));
-
+.filter(w=>!base.includes(w));
 let other=outside[Math.floor(Math.random()*outside.length)];
-let opts=[...base,other].sort(()=>Math.random()-.5);
-
-qs.push({
+return {
 type:"أوجد المختلف",
-q:"اختر الكلمة التي لا تنتمي إلى مجموعة الدرس.",
-opts,
+q:"ثلاث كلمات تنتمي إلى درس "+L[current][1]+"، وكلمة واحدة من درس آخر. اختر المختلفة.",
+opts:shuffle([...base,other]),
 ans:other
-});
+};
 }
 
-if(current>=5){
-let [fr,ar]=vocab[Math.min(3,vocab.length-1)].split("|");
-qs[0]={type:"ترجمة",q:"اختر الترجمة الصحيحة لكلمة "+fr,opts:makeChoices(ar,meanings),ans:ar};
+function makeOrderQuestion(sentence){
+let [fr,ar]=sentence.split("|");
+let words=fr.split(" ");
+return {
+type:"رتّب الكلمات",
+q:"رتّب الكلمات لتكوين الجملة الفرنسية الصحيحة. معناها: "+ar,
+words:shuffle(words),
+ans:words.join(" ")
+};
 }
 
+function buildQuiz(mode){
+let vocab=L[current][3];
+let all=L.flatMap(x=>x[3]);
+if(mode==="basic"){
+let meanings=[...new Set(all.map(x=>x.split("|")[1]))];
+return [0,1].map(i=>{
+let [fr,ar]=vocab[i%vocab.length].split("|");
+return {
+type:"اختيار من متعدد",
+q:"ما معنى الكلمة الفرنسية: "+fr+"؟",
+opts:makeChoices(ar,meanings),
+ans:ar
+};
+}).concat([0,1].map(()=>makeOddQuestion(vocab)));
+}
+let set=sentenceSets[tierForLevel(current+1)][mode];
+return [
+makeOrderQuestion(set[0]),
+makeOrderQuestion(set[1]),
+makeMeaningQuestion(vocab,all,0),
+makeMeaningQuestion(vocab,all,1),
+makeOddQuestion(vocab)
+];
+}
+
+function startQuiz(mode){
+quizMode=mode;
+qs=buildQuiz(mode);
 qi=0;
 score=0;
+pickedWords=[];
+usedWords=[];
 $("lesson").classList.add("hidden");
 $("quiz").classList.remove("hidden");
+$("result").classList.add("hidden");
 showQ();
 }
 
 function showQ(){
 let q=qs[qi];
-$("qCounter").textContent="QUESTION "+(qi+1)+" / 4";
+$("qCounter").textContent=(quizMode==="exam"?"EXAM":"PRACTICE")+" • QUESTION "+(qi+1)+" / "+qs.length;
 $("qType").textContent=q.type;
 $("question").textContent=q.q;
 $("feedback").textContent="";
 $("answers").innerHTML="";
+if(q.type==="رتّب الكلمات"){
+pickedWords=[];
+usedWords=[];
+let area=document.createElement("div");
+area.className="order-area";
+let picked=document.createElement("div");
+picked.className="order-picked";
+picked.id="pickedWords";
+picked.textContent="اضغط الكلمات بالترتيب الصحيح هنا";
+let bank=document.createElement("div");
+bank.className="order-bank";
+q.words.forEach((word,index)=>{
+let b=document.createElement("button");
+b.textContent=word;
+b.onclick=()=>pickWord(word,index,b);
+bank.appendChild(b);
+});
+let check=document.createElement("button");
+check.textContent="تحقق من الترتيب";
+check.onclick=checkOrder;
+let reset=document.createElement("button");
+reset.className="dark";
+reset.textContent="إعادة الترتيب";
+reset.onclick=()=>showQ();
+area.append(picked,bank,check,reset);
+$("answers").appendChild(area);
+return;
+}
 q.opts.forEach(x=>{
 let b=document.createElement("button");
 b.textContent=x;
@@ -304,23 +463,67 @@ $("answers").appendChild(b);
 });
 }
 
+function pickWord(word,index,button){
+if(usedWords.includes(index))return;
+usedWords.push(index);
+pickedWords.push({word,index});
+button.disabled=true;
+let area=$("pickedWords");
+area.innerHTML="";
+pickedWords.forEach((item,i)=>{
+let b=document.createElement("button");
+b.textContent=item.word;
+b.onclick=()=>{
+usedWords=usedWords.filter(x=>x!==item.index);
+pickedWords.splice(i,1);
+showQWithPicked();
+};
+area.appendChild(b);
+});
+}
+
+function showQWithPicked(){
+let area=$("pickedWords");
+area.innerHTML="";
+if(!pickedWords.length)area.textContent="اضغط الكلمات بالترتيب الصحيح هنا";
+else pickedWords.forEach((item,i)=>{
+let b=document.createElement("button");
+b.textContent=item.word;
+b.onclick=()=>{
+usedWords=usedWords.filter(x=>x!==item.index);
+pickedWords.splice(i,1);
+showQWithPicked();
+};
+area.appendChild(b);
+});
+Array.from($("answers").querySelectorAll(".order-bank button"))
+.forEach((b,i)=>b.disabled=usedWords.includes(i));
+}
+
+function checkOrder(){
+if(pickedWords.length!==qs[qi].words.length){
+$("feedback").textContent="استخدم كل الكلمات أولًا.";
+return;
+}
+answer(pickedWords.map(x=>x.word).join(" "));
+}
+
 function answer(x){
 let q=qs[qi],ok=x===q.ans;
-if(ok){
-score++;
-$("feedback").textContent="إجابة صحيحة! ممتاز يا "+name+" ⭐";
-}else{
-$("feedback").textContent="الإجابة الصحيحة: "+q.ans;
-}
-Array.from($("answers").children).forEach(b=>b.disabled=true);
-let b=document.createElement("button");
-b.textContent=qi===3?"اعرض النتيجة":"السؤال التالي";
-b.onclick=()=>{
+if(ok)score++;
+if(quizMode!=="exam")
+$("feedback").textContent=ok?"إجابة صحيحة! ممتاز ⭐":"الإجابة الصحيحة: "+q.ans;
+else
+$("feedback").textContent=ok?"إجابة صحيحة ✓":"تم تسجيل الإجابة";
+Array.from($("answers").querySelectorAll("button")).forEach(b=>b.disabled=true);
+let next=document.createElement("button");
+next.textContent=qi===qs.length-1?"اعرض النتيجة":"السؤال التالي";
+next.onclick=()=>{
 qi++;
-if(qi<4)showQ();
+if(qi<qs.length)showQ();
 else finish();
 };
-$("answers").appendChild(b);
+$("answers").appendChild(next);
 }
 
 function avatar(){
@@ -343,7 +546,27 @@ return `<svg class="avatar" viewBox="0 0 160 190" role="img" aria-label="شخص�
 }
 
 function finish(){
-let pass=score>=3;
+let pass=score>=(qs.length===4?3:4);
+if(quizMode==="practice"){
+$("quiz").classList.add("hidden");
+$("result").classList.remove("hidden");
+markPracticed();
+$("result").innerHTML=`
+<div class="character-wrap">
+${avatar()}
+<div class="speech">
+<h2>أحسنت يا ${escapeHTML(name)}!</h2>
+انتهيت من التدريب. راجع الكلمات وحاول مرة أخرى إذا احتجت.
+</div>
+</div>
+<h2>نتيجة التدريب: ${score} من ${qs.length}</h2>
+<p>بعد التدريب يمكنك دخول امتحان جديد بأسئلة مختلفة.</p>
+<button onclick="openLevel(current)">العودة للدرس وفتح الامتحان</button>
+<button class="dark" onclick="startQuiz('practice')">إعادة التدريب</button>
+`;
+$("result").scrollIntoView({behavior:"smooth",block:"start"});
+return;
+}
 if(pass){
 if(!completed.includes(current+1))completed.push(current+1);
 if(unlocked<25)unlocked=Math.max(unlocked,current+2);
@@ -353,23 +576,21 @@ save();
 }
 $("quiz").classList.add("hidden");
 $("result").classList.remove("hidden");
-
 $("result").innerHTML=pass?
 `<div class="character-wrap">${avatar()}<div class="speech"><h2>🎉 BRAVO, ${escapeHTML(name)}!</h2>أحسنت! لقد أكملت المستوى بنجاح. أنا فخور بتقدمك!<br><span style="color:#087c50">Tu es fantastique !</span></div></div>
 <h1 style="color:#8affb5">CONGRATULATIONS!</h1>
 <h2>LEVEL ${String(current+1).padStart(2,"0")} COMPLETED</h2>
 <p>${L[current][0]} — ${L[current][1]}</p>
 <div class="reward"><span>⭐ +30 نجمة</span><span>🏆 +10 نقاط</span></div>
-<p>نتيجتك: ${score} من 4</p>
+<p>نتيجتك: ${score} من ${qs.length}</p>
 <button onclick="backToLevels()">العودة للمستويات</button>
 ${current<24?'<button class="secondary" onclick="openLevel('+(current+1)+')">المستوى التالي ▶</button>':''}`
 :
-`<div class="character-wrap">${avatar()}<div class="speech"><h2>لا تستسلم يا ${escapeHTML(name)}!</h2>راجع الكلمات وحاول مرة أخرى. أنت تستطيع!<br><span style="color:#087c50">Courage !</span></div></div>
-<h2>نتيجتك ${score} من 4</h2>
-<p>تحتاج إلى 3 إجابات صحيحة للنجاح.</p>
-<button onclick="openLevel(current)">إعادة الدرس</button>
-<button class="dark" onclick="backToLevels()">المستويات</button>`;
-
+`<div class="character-wrap">${avatar()}<div class="speech"><h2>لا تستسلم يا ${escapeHTML(name)}!</h2>راجع الكلمات وتدرّب ثم حاول مرة أخرى.<br><span style="color:#087c50">Courage !</span></div></div>
+<h2>نتيجتك ${score} من ${qs.length}</h2>
+<p>تحتاج إلى 4 إجابات صحيحة من 5 للنجاح. لم نعرض الإجابات أثناء الامتحان.</p>
+<button onclick="openLevel(current)">العودة للدرس والتدريب</button>
+<button class="dark" onclick="startQuiz('exam')">إعادة الامتحان</button>`;
 $("result").scrollIntoView({behavior:"smooth",block:"start"});
 render();
 }
