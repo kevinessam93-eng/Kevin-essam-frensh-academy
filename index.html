@@ -72,7 +72,6 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="brand">KEVIN <span>ESSAM</span></div>
 <div class="tag">FRENCH ACADEMY • 25 LEVELS</div>
 </header>
-
 <section id="welcome" class="panel hero center">
 <h1>🇫🇷 أهلاً بك في أكاديمية الفرنسية</h1>
 <p>رحلتك لتعلّم الفرنسية تبدأ من هنا!</p>
@@ -81,7 +80,6 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <button onclick="start()">ابدأ المغامرة 🚀</button>
 <p class="muted">تعلم • استمع • اختبر نفسك • اجمع النجوم</p>
 </section>
-
 <section id="app" class="hidden">
 <div class="panel hero">
 <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
@@ -98,7 +96,6 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="stat"><b id="points">0</b><small>النقاط</small></div>
 </div>
 </div>
-
 <div class="panel" id="leaderboardPanel">
 <h2>🏆 لوحة المتصدرين | LEADERBOARD</h2>
 <p class="muted">ترتيب الطلاب حسب مجموع النقاط المسجلة على الأكاديمية.</p>
@@ -106,13 +103,11 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div id="leaderboardList"></div>
 <button class="secondary" onclick="loadLeaderboard()">تحديث الترتيب ↻</button>
 </div>
-
 <div class="panel">
 <h2>اختر المستوى | CHOOSE YOUR LEVEL</h2>
 <p class="muted">المستويات تزداد صعوبة تدريجيًا. أكمل المستوى لفتح التالي.</p>
 <div id="levelGrid" class="level-grid"></div>
 </div>
-
 <div id="lesson" class="panel hidden">
 <div class="muted" id="levelNumber"></div>
 <h2 id="lessonTitle"></h2>
@@ -123,7 +118,6 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div id="levelActions"></div>
 <button class="dark" onclick="backToLevels()">رجوع للمستويات</button>
 </div>
-
 <div id="quiz" class="panel hidden">
 <div class="muted" id="qCounter"></div>
 <h2 id="qType"></h2>
@@ -131,60 +125,52 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div id="answers" class="options"></div>
 <p id="feedback" aria-live="polite"></p>
 </div>
-
 <div id="result" class="panel hidden center"></div>
 </section>
-
 <div class="footer">KEVIN ESSAM • APPRENONS LE FRANÇAIS ENSEMBLE</div>
 </main>
-
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 // Firebase connection for the shared leaderboard
 const firebaseConfig = {
-  apiKey: "AIzaSyCAoPw44b8nv8OwoLT_w-rG37yymei2Jbk",
-  authDomain: "kevin-french-academy.firebaseapp.com",
-  projectId: "kevin-french-academy",
-  storageBucket: "kevin-french-academy.firebasestorage.app",
-  messagingSenderId: "1008282599035",
-  appId: "1:1008282599035:web:825f39349f4cf13f27ecde",
-  measurementId: "G-23SQRWWW6E"
+apiKey: "AIzaSyCAoPw44b8nv8OwoLT_w-rG37yymei2Jbk",
+authDomain: "kevin-french-academy.firebaseapp.com",
+projectId: "kevin-french-academy",
+storageBucket: "kevin-french-academy.firebasestorage.app",
+messagingSenderId: "1008282599035",
+appId: "1:1008282599035:web:825f39349f4cf13f27ecde",
+measurementId: "G-23SQRWWW6E"
 };
-
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-
 const auth = firebase.auth();
 const db = firebase.firestore();
 let firebaseUser = null;
 let firebaseReady = false;
 let leaderboardUnsubscribe = null;
-
 function showLeaderboardStatus(message) {
-  const status = document.getElementById("leaderboardStatus");
-  if (status) status.textContent = message;
+const status = document.getElementById("leaderboardStatus");
+if (status) status.textContent = message;
 }
-
 auth.onAuthStateChanged(user => {
-  if (user) {
-    firebaseUser = user;
-    firebaseReady = true;
-    showLeaderboardStatus("متصل — لوحة المتصدرين مشتركة بين جميع الطلاب");
-    if (window.__KEA_APP_READY) {
-      loadLeaderboard();
-      if (name) syncLeaderboard();
-    }
-  } else {
-    auth.signInAnonymously().catch(err => {
-      console.error("Firebase anonymous sign-in error:", err);
-      firebaseReady = false;
-      showLeaderboardStatus("تعذر تسجيل الدخول. فعّل Anonymous في Firebase Authentication.");
-    });
-  }
+if (user) {
+firebaseUser = user;
+firebaseReady = true;
+showLeaderboardStatus("متصل — لوحة المتصدرين مشتركة بين جميع الطلاب");
+if (window.__KEA_APP_READY) {
+loadLeaderboard();
+if (name) syncLeaderboard();
+}
+} else {
+auth.signInAnonymously().catch(err => {
+console.error("Firebase anonymous sign-in error:", err);
+firebaseReady = false;
+showLeaderboardStatus("تعذر تسجيل الدخول. فعّل Anonymous في Firebase Authentication.");
+});
+}
 });
 </script>
-
 <script>
 const L=[
 ["Les salutations","التحيات","تعرّف على أشهر كلمات الترحيب",["Bonjour|صباح الخير","Salut|أهلًا","Bonsoir|مساء الخير","Merci|شكرًا","Au revoir|إلى اللقاء"]],
@@ -213,10 +199,8 @@ const L=[
 ["La vie quotidienne","الحياة اليومية","أشياء تستخدمها كل يوم",["Téléphone|هاتف","Montre|ساعة يد","Clé|مفتاح","Chaise|كرسي","Lampe|مصباح"]],
 ["Révision finale","المراجعة النهائية","اختبر ما تعلمته في الأكاديمية",["Ami|صديق","Bonjour|صباح الخير","Maison|منزل","Livre|كتاب","Apprendre|يتعلم"]]
 ];
-
 let name="",current=0,stars=0,points=0,unlocked=1,completed=[],qs=[],qi=0,score=0,quizMode="practice",pickedWords=[],usedWords=[];
 const $=id=>document.getElementById(id);
-
 function load(){
 name=localStorage.getItem("kea_name")||"";
 stars=+(localStorage.getItem("kea_stars")||0);
@@ -224,7 +208,6 @@ points=+(localStorage.getItem("kea_points")||0);
 unlocked=+(localStorage.getItem("kea_unlocked")||1);
 try{completed=JSON.parse(localStorage.getItem("kea_completed")||"[]")}catch(e){completed=[]}
 }
-
 function save(){
 localStorage.setItem("kea_name",name);
 localStorage.setItem("kea_stars",stars);
@@ -232,7 +215,6 @@ localStorage.setItem("kea_points",points);
 localStorage.setItem("kea_unlocked",unlocked);
 localStorage.setItem("kea_completed",JSON.stringify(completed));
 }
-
 function start(){
 let n=$("studentName").value.trim();
 if(!n){alert("اكتب اسمك أولًا");return}
@@ -243,85 +225,70 @@ render();
 loadLeaderboard();
 syncLeaderboard();
 }
-
 function syncLeaderboard(){
-  if (!firebaseReady || !firebaseUser || !name) return;
-
-  const safeName = String(name).trim().slice(0,32);
-  if (!safeName) return;
-
-  db.collection("leaderboard").doc(firebaseUser.uid).set({
-    name: safeName,
-    points: Math.max(0, Math.floor(Number(points) || 0)),
-    stars: Math.max(0, Math.floor(Number(stars) || 0)),
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }, { merge: true }).then(() => {
-    showLeaderboardStatus("تم حفظ نتيجتك على لوحة المتصدرين المشتركة");
-  }).catch(err => {
-    console.error("Leaderboard save error:", err);
-    showLeaderboardStatus("لم نتمكن من حفظ نتيجتك. راجع قواعد Firestore.");
-  });
+if (!firebaseReady || !firebaseUser || !name) return;
+const safeName = String(name).trim().slice(0,32);
+if (!safeName) return;
+db.collection("leaderboard").doc(firebaseUser.uid).set({
+name: safeName,
+points: Math.max(0, Math.floor(Number(points) || 0)),
+stars: Math.max(0, Math.floor(Number(stars) || 0)),
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+}, { merge: true }).then(() => {
+showLeaderboardStatus("تم حفظ نتيجتك على لوحة المتصدرين المشتركة");
+}).catch(err => {
+console.error("Leaderboard save error:", err);
+showLeaderboardStatus("لم نتمكن من حفظ نتيجتك. راجع قواعد Firestore.");
+});
 }
-
 function loadLeaderboard(){
-  const list = $("leaderboardList");
-  const status = $("leaderboardStatus");
-  if (!list || !status) return;
-
-  if (!firebaseReady) {
-    status.textContent = "جارٍ الاتصال بلوحة المتصدرين...";
-    return;
-  }
-
-  // Keep one live listener so every student's screen updates automatically.
-  if (leaderboardUnsubscribe) return;
-
-  status.textContent = "جارٍ تحميل الترتيب...";
-  leaderboardUnsubscribe = db.collection("leaderboard")
-    .orderBy("points", "desc")
-    .limit(50)
-    .onSnapshot(snapshot => {
-      list.innerHTML = "";
-
-      if (snapshot.empty) {
-        status.textContent = "لا توجد نتائج بعد. كن أول المتصدرين!";
-        return;
-      }
-
-      status.textContent = "أفضل " + snapshot.size + " طالبًا — يتم تحديث الترتيب تلقائيًا";
-      snapshot.forEach((doc, index) => {
-        const data = doc.data() || {};
-        const row = document.createElement("div");
-        row.className = "word";
-
-        const rank = document.createElement("b");
-        rank.textContent = (index + 1) +
-          (index === 0 ? " 🥇" : index === 1 ? " 🥈" : index === 2 ? " 🥉" : "");
-
-        const student = document.createElement("span");
-        student.style.flex = "1";
-        student.textContent = String(data.name || "طالب").slice(0,32);
-
-        const scoreLabel = document.createElement("strong");
-        scoreLabel.style.color = "var(--green2)";
-        scoreLabel.textContent = (Number(data.points) || 0) + " نقطة";
-
-        row.append(rank, student, scoreLabel);
-        list.appendChild(row);
-      });
-    }, err => {
-      console.error("Leaderboard live update error:", err);
-      status.textContent = "تعذر تحميل الترتيب. تأكد من قواعد Firestore.";
-      leaderboardUnsubscribe = null;
-    });
+const list = $("leaderboardList");
+const status = $("leaderboardStatus");
+if (!list || !status) return;
+if (!firebaseReady) {
+status.textContent = "جارٍ الاتصال بلوحة المتصدرين...";
+return;
 }
-
+// Keep one live listener so every student's screen updates automatically.
+if (leaderboardUnsubscribe) return;
+status.textContent = "جارٍ تحميل الترتيب...";
+leaderboardUnsubscribe = db.collection("leaderboard")
+.orderBy("points", "desc")
+.limit(50)
+.onSnapshot(snapshot => {
+list.innerHTML = "";
+if (snapshot.empty) {
+status.textContent = "لا توجد نتائج بعد. كن أول المتصدرين!";
+return;
+}
+status.textContent = "أفضل " + snapshot.size + " طالبًا — يتم تحديث الترتيب تلقائيًا";
+snapshot.forEach((doc, index) => {
+const data = doc.data() || {};
+const row = document.createElement("div");
+row.className = "word";
+const rank = document.createElement("b");
+rank.textContent = (index + 1) +
+(index === 0 ? " 🥇" : index === 1 ? " 🥈" : index === 2 ? " 🥉" : "");
+const student = document.createElement("span");
+student.style.flex = "1";
+student.textContent = String(data.name || "طالب").slice(0,32);
+const scoreLabel = document.createElement("strong");
+scoreLabel.style.color = "var(--green2)";
+scoreLabel.textContent = (Number(data.points) || 0) + " نقطة";
+row.append(rank, student, scoreLabel);
+list.appendChild(row);
+});
+}, err => {
+console.error("Leaderboard live update error:", err);
+status.textContent = "تعذر تحميل الترتيب. تأكد من قواعد Firestore.";
+leaderboardUnsubscribe = null;
+});
+}
 function changeName(){
 $("app").classList.add("hidden");
 $("welcome").classList.remove("hidden");
 $("studentName").value=name;
 }
-
 function render(){
 $("hello").textContent="أهلاً يا "+name+"!";
 $("stars").textContent=stars;
@@ -337,7 +304,6 @@ b.onclick=()=>openLevel(i);
 $("levelGrid").appendChild(b);
 });
 }
-
 function openLevel(i){
 current=i;
 $("lesson").classList.remove("hidden");
@@ -392,19 +358,16 @@ actions.appendChild(done);
 }
 $("lesson").scrollIntoView({behavior:"smooth",block:"start"});
 }
-
 function hasPracticed(i){
 try{return JSON.parse(localStorage.getItem("kea_practiced")||"[]").includes(i+1)}
 catch(e){return false}
 }
-
 function markPracticed(){
 let arr=[];
 try{arr=JSON.parse(localStorage.getItem("kea_practiced")||"[]")}catch(e){}
 if(!arr.includes(current+1))arr.push(current+1);
 localStorage.setItem("kea_practiced",JSON.stringify(arr));
 }
-
 function speak(t){
 if(!window.speechSynthesis){alert("النطق غير مدعوم في هذا المتصفح");return}
 let u=new SpeechSynthesisUtterance(t);
@@ -413,68 +376,42 @@ u.rate=.82;
 speechSynthesis.cancel();
 speechSynthesis.speak(u);
 }
-
 function makeChoices(correct,pool){
 let choices=[correct];
 let candidates=[...new Set(pool.filter(x=>x&&x!==correct))].sort(()=>Math.random()-.5);
 while(choices.length<4&&candidates.length)choices.push(candidates.shift());
 return choices.sort(()=>Math.random()-.5);
 }
-
-const sentenceSets={
-easy:{
-practice:[
-"Le ciel est bleu|السماء زرقاء",
-"La pomme est rouge|التفاحة حمراء"
-],
-exam:[
-"La fleur est jaune|الزهرة صفراء",
-"Le chat est noir|القطة سوداء"
-]
-},
-middle:{
-practice:[
-"Je vais à l'école|أنا أذهب إلى المدرسة",
-"Mon frère aime le football|أخي يحب كرة القدم"
-],
-exam:[
-"Nous mangeons à la maison|نحن نأكل في المنزل",
-"Elle lit un livre intéressant|هي تقرأ كتابًا ممتعًا"
-]
-},
-long:{
-practice:[
-"Le matin, je prends mon petit déjeuner avec ma famille|في الصباح أتناول فطوري مع عائلتي",
-"Après l'école, nous jouons au parc avec nos amis|بعد المدرسة نلعب في الحديقة مع أصدقائنا"
-],
-exam:[
-"Le dimanche, mon frère regarde un film avec ses amis|يوم الأحد يشاهد أخي فيلمًا مع أصدقائه",
-"Quand il fait beau, les enfants jouent dehors|عندما يكون الطقس جميلًا يلعب الأطفال في الخارج"
-]
-},
-advanced:{
-practice:[
-"Parce qu'il pleut, nous restons à la maison et nous lisons|لأنه تمطر نبقى في المنزل ونقرأ",
-"La fille qui porte une robe rouge parle avec son professeur|الفتاة التي ترتدي فستانًا أحمر تتحدث مع معلمها"
-],
-exam:[
-"Même si je suis fatigué, je termine mes devoirs avant de dormir|حتى لو كنت متعبًا أنهي واجباتي قبل النوم",
-"Le garçon cherche le livre qu'il a laissé sur la table|يبحث الولد عن الكتاب الذي تركه على الطاولة"
-]
-}
-};
-
-function tierForLevel(level){
-if(level===3)return "easy";
-if(level<=10)return "middle";
-if(level<=20)return "long";
-return "advanced";
-}
-
+const levelQuestionSets = [
+null,
+null,
+{practice:["Le ciel est bleu|السماء زرقاء","La voiture est rouge|السيارة حمراء"],exam:["La fleur est jaune|الزهرة صفراء","Mon sac est vert|حقيبتي خضراء"]},
+{practice:["Mon père est gentil|أبي لطيف","Ma mère est ici|أمي هنا"],exam:["Mon frère joue|أخي يلعب","Ma sœur lit|أختي تقرأ"]},
+{practice:["Le chat dort ici|القطة تنام هنا","Le chien court vite|الكلب يجري بسرعة"],exam:["Le lapin mange|الأرنب يأكل","Le cheval court|الحصان يجري"]},
+{practice:["Je mange du pain|أنا آكل خبزًا","J'aime le fromage|أنا أحب الجبن"],exam:["Nous mangeons du riz|نحن نأكل الأرز","Elle boit du lait|هي تشرب الحليب"]},
+{practice:["Mon livre est neuf|كتابي جديد","J'ai un stylo|لدي قلم"],exam:["Le cahier est bleu|الكراسة زرقاء","La gomme est petite|الممحاة صغيرة"]},
+{practice:["Lundi, je vais à l'école|الاثنين أذهب للمدرسة","Mardi, je joue|الثلاثاء ألعب"],exam:["Samedi, je nage|السبت أسبح","Dimanche, je regarde un film|الأحد أشاهد فيلمًا"]},
+{practice:["Mes mains sont propres|يداي نظيفتان","Mon nez est petit|أنفي صغير"],exam:["J'ai deux pieds|لدي قدمان","Elle a les cheveux longs|لديها شعر طويل"]},
+{practice:["Je porte une chemise|أرتدي قميصًا","Mes chaussures sont noires|حذائي أسود"],exam:["Il met son pantalon|هو يرتدي بنطاله","Elle porte une robe rouge|هي ترتدي فستانًا أحمر"]},
+{practice:["Ma maison est grande|منزلي كبير","La porte est ouverte|الباب مفتوح"],exam:["Ma chambre est belle|غرفتي جميلة","La fenêtre est fermée|النافذة مغلقة"]},
+{practice:["J'aime la mangue|أنا أحب المانجو","La banane est jaune|الموزة صفراء"],exam:["Je mange une orange|أنا آكل برتقالة","Les raisins sont verts|العنب أخضر"]},
+{practice:["Je bois de l'eau|أنا أشرب الماء","J'aime le jus|أنا أحب العصير"],exam:["Le thé est chaud|الشاي ساخن","Mon père boit du café|أبي يشرب القهوة"]},
+{practice:["Il y a du soleil|توجد شمس","Le vent est fort|الرياح قوية"],exam:["Le ciel est nuageux|السماء غائمة","La pluie tombe|المطر يهطل"]},
+{practice:["Le parc est grand|الحديقة كبيرة","Le magasin est ouvert|المتجر مفتوح"],exam:["Le cinéma est loin|السينما بعيدة","L'hôpital est ici|المستشفى هنا"]},
+{practice:["Le bus arrive|الحافلة تصل","Mon vélo est rouge|دراجتي حمراء"],exam:["Le train est rapide|القطار سريع","L'avion vole haut|الطائرة تطير عاليًا"]},
+{practice:["Je mange une pomme|أنا آكل تفاحة","Elle boit du lait|هي تشرب الحليب"],exam:["Nous lisons un livre|نحن نقرأ كتابًا","J'écris mon nom|أكتب اسمي"]},
+{practice:["Le grand arbre est beau|الشجرة الكبيرة جميلة","Ce chien est rapide|هذا الكلب سريع"],exam:["La voiture est nouvelle|السيارة جديدة","Le train est lent|القطار بطيء"]},
+{practice:["Il est huit heures|الساعة الثامنة","Je me lève le matin|أستيقظ صباحًا"],exam:["Je dors la nuit|أنام ليلًا","Le soir est calme|المساء هادئ"]},
+{practice:["Je joue au football|ألعب كرة القدم","Elle aime le tennis|هي تحب التنس"],exam:["Il fait de la natation|هو يمارس السباحة","Nous jouons au basket|نحن نلعب كرة السلة"]},
+{practice:["Le médecin est gentil|الطبيب لطيف","Mon professeur explique|معلمي يشرح"],exam:["Le pilote voyage|الطيار يسافر","Le cuisinier prépare le repas|الطباخ يحضر الطعام"]},
+{practice:["La mer est bleue|البحر أزرق","La fleur est belle|الزهرة جميلة"],exam:["La montagne est haute|الجبل مرتفع","L'arbre est grand|الشجرة كبيرة"]},
+{practice:["Je suis heureux|أنا سعيد","Elle est calme|هي هادئة"],exam:["Il a peur|هو خائف","Nous sommes contents|نحن سعداء"]},
+{practice:["Mon téléphone est neuf|هاتفي جديد","La clé est ici|المفتاح هنا"],exam:["Ma montre est belle|ساعتي جميلة","La chaise est grande|الكرسي كبير"]},
+{practice:["J'apprends le français|أتعلم الفرنسية","Je parle avec mon ami|أتحدث مع صديقي"],exam:["Je révise ma leçon|أراجع درسي","Nous aimons le français|نحن نحب الفرنسية"]}
+];
 function shuffle(a){
 return [...a].sort(()=>Math.random()-.5);
 }
-
 function makeMeaningQuestion(vocab,all,idx){
 let pair=vocab[(idx+(quizMode==="exam"?2:0))%vocab.length].split("|");
 let meanings=[...new Set(all.map(x=>x.split("|")[1]).filter(x=>x&&x!==pair[1]))];
@@ -485,7 +422,6 @@ opts:shuffle([pair[1],...shuffle(meanings).slice(0,3)]),
 ans:pair[1]
 };
 }
-
 function makeOddQuestion(vocab){
 let base=shuffle(vocab).slice(0,3).map(x=>x.split("|")[0]);
 let outside=L.filter((lesson,index)=>index!==current)
@@ -499,7 +435,6 @@ opts:shuffle([...base,other]),
 ans:other
 };
 }
-
 function makeOrderQuestion(sentence){
 let [fr,ar]=sentence.split("|");
 let words=fr.split(" ");
@@ -510,7 +445,6 @@ words:shuffle(words),
 ans:words.join(" ")
 };
 }
-
 function buildQuiz(mode){
 let vocab=L[current][3];
 let all=L.flatMap(x=>x[3]);
@@ -526,7 +460,7 @@ ans:ar
 };
 }).concat([0,1].map(()=>makeOddQuestion(vocab)));
 }
-let set=sentenceSets[tierForLevel(current+1)][mode];
+let set=levelQuestionSets[current][mode];
 return [
 makeOrderQuestion(set[0]),
 makeOrderQuestion(set[1]),
@@ -535,7 +469,6 @@ makeMeaningQuestion(vocab,all,1),
 makeOddQuestion(vocab)
 ];
 }
-
 function startQuiz(mode){
 quizMode=mode;
 qs=buildQuiz(mode);
@@ -548,7 +481,6 @@ $("quiz").classList.remove("hidden");
 $("result").classList.add("hidden");
 showQ();
 }
-
 function showQ(){
 let q=qs[qi];
 $("qCounter").textContent=(quizMode==="exam"?"EXAM":"PRACTICE")+" • QUESTION "+(qi+1)+" / "+qs.length;
@@ -591,7 +523,6 @@ b.onclick=()=>answer(x);
 $("answers").appendChild(b);
 });
 }
-
 function pickWord(word,index,button){
 if(usedWords.includes(index))return;
 usedWords.push(index);
@@ -610,7 +541,6 @@ showQWithPicked();
 area.appendChild(b);
 });
 }
-
 function showQWithPicked(){
 let area=$("pickedWords");
 area.innerHTML="";
@@ -628,7 +558,6 @@ area.appendChild(b);
 Array.from($("answers").querySelectorAll(".order-bank button"))
 .forEach((b,i)=>b.disabled=usedWords.includes(i));
 }
-
 function checkOrder(){
 if(pickedWords.length!==qs[qi].words.length){
 $("feedback").textContent="استخدم كل الكلمات أولًا.";
@@ -636,7 +565,6 @@ return;
 }
 answer(pickedWords.map(x=>x.word).join(" "));
 }
-
 function answer(x){
 let q=qs[qi],ok=x===q.ans;
 if(ok)score++;
@@ -654,7 +582,6 @@ else finish();
 };
 $("answers").appendChild(next);
 }
-
 function avatar(){
 return `<svg class="avatar" viewBox="0 0 160 190" role="img" aria-label="شخصية ولد بشعر أسود كيرلي يرتدي قميصًا كحليًا وأخضر">
 <defs><linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#102b55"/><stop offset="1" stop-color="#087b55"/></linearGradient></defs>
@@ -673,7 +600,6 @@ return `<svg class="avatar" viewBox="0 0 160 190" role="img" aria-label="شخص�
 <text x="80" y="177" text-anchor="middle" fill="#8affb5" font-size="10" font-weight="bold">KEA</text>
 </svg>`;
 }
-
 function finish(){
 let pass=score>=(qs.length===4?3:4);
 if(quizMode==="practice"){
@@ -724,11 +650,9 @@ ${current<24?'<button class="secondary" onclick="openLevel('+(current+1)+')">ا�
 $("result").scrollIntoView({behavior:"smooth",block:"start"});
 render();
 }
-
 function escapeHTML(s){
 return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
 function backToLevels(){
 $("lesson").classList.add("hidden");
 $("quiz").classList.add("hidden");
@@ -736,7 +660,6 @@ $("result").classList.add("hidden");
 render();
 $("levelGrid").scrollIntoView({behavior:"smooth",block:"start"});
 }
-
 load();
 if(name){
 $("studentName").value=name;
@@ -744,8 +667,8 @@ start();
 }
 window.__KEA_APP_READY = true;
 if(firebaseReady){
-  loadLeaderboard();
-  if(name) syncLeaderboard();
+loadLeaderboard();
+if(name) syncLeaderboard();
 }
 </script>
 </body>
