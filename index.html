@@ -152,24 +152,39 @@ const firebaseConfig = {
   appId: "1:1008282599035:web:825f39349f4cf13f27ecde",
   measurementId: "G-23SQRWWW6E"
 };
-firebase.initializeApp(firebaseConfig);
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
 const auth = firebase.auth();
 const db = firebase.firestore();
 let firebaseUser = null;
 let firebaseReady = false;
-auth.signInAnonymously().then(cred => {
-  firebaseUser = cred.user;
-  firebaseReady = true;
+let leaderboardUnsubscribe = null;
+
+function showLeaderboardStatus(message) {
   const status = document.getElementById("leaderboardStatus");
-  if (status) status.textContent = "متصل — لوحة المتصدرين مشتركة بين الطلاب";
-  loadLeaderboard();
-  if (name) syncLeaderboard();
-}).catch(err => {
-  console.error("Firebase authentication error:", err);
-  const status = document.getElementById("leaderboardStatus");
-  if (status) status.textContent = "تعذر الاتصال. تأكد من إعدادات Firebase وقواعد Firestore.";
+  if (status) status.textContent = message;
+}
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    firebaseUser = user;
+    firebaseReady = true;
+    showLeaderboardStatus("متصل — لوحة المتصدرين مشتركة بين جميع الطلاب");
+    if (window.__KEA_APP_READY) {
+      loadLeaderboard();
+      if (name) syncLeaderboard();
+    }
+  } else {
+    auth.signInAnonymously().catch(err => {
+      console.error("Firebase anonymous sign-in error:", err);
+      firebaseReady = false;
+      showLeaderboardStatus("تعذر تسجيل الدخول. فعّل Anonymous في Firebase Authentication.");
+    });
+  }
 });
 </script>
+
 <script>
 const L=[
 ["Les salutations","التحيات","تعرّف على أشهر كلمات الترحيب",["Bonjour|صباح الخير","Salut|أهلًا","Bonsoir|مساء الخير","Merci|شكرًا","Au revoir|إلى اللقاء"]],
@@ -231,58 +246,74 @@ syncLeaderboard();
 
 function syncLeaderboard(){
   if (!firebaseReady || !firebaseUser || !name) return;
+
   const safeName = String(name).trim().slice(0,32);
   if (!safeName) return;
+
   db.collection("leaderboard").doc(firebaseUser.uid).set({
     name: safeName,
     points: Math.max(0, Math.floor(Number(points) || 0)),
     stars: Math.max(0, Math.floor(Number(stars) || 0)),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true }).then(() => {
-    loadLeaderboard();
+    showLeaderboardStatus("تم حفظ نتيجتك على لوحة المتصدرين المشتركة");
   }).catch(err => {
     console.error("Leaderboard save error:", err);
-    const status = $("leaderboardStatus");
-    if (status) status.textContent = "لم نتمكن من حفظ نتيجتك. راجع قواعد Firestore.";
+    showLeaderboardStatus("لم نتمكن من حفظ نتيجتك. راجع قواعد Firestore.");
   });
 }
 
-async function loadLeaderboard(){
+function loadLeaderboard(){
   const list = $("leaderboardList");
   const status = $("leaderboardStatus");
   if (!list || !status) return;
+
   if (!firebaseReady) {
     status.textContent = "جارٍ الاتصال بلوحة المتصدرين...";
     return;
   }
+
+  // Keep one live listener so every student's screen updates automatically.
+  if (leaderboardUnsubscribe) return;
+
   status.textContent = "جارٍ تحميل الترتيب...";
-  try {
-    const snap = await db.collection("leaderboard").orderBy("points", "desc").limit(50).get();
-    list.innerHTML = "";
-    if (snap.empty) {
-      status.textContent = "لا توجد نتائج بعد. كن أول المتصدرين!";
-      return;
-    }
-    status.textContent = "أفضل " + snap.size + " طالبًا";
-    snap.forEach((doc, index) => {
-      const data = doc.data() || {};
-      const row = document.createElement("div");
-      row.className = "word";
-      const rank = document.createElement("b");
-      rank.textContent = (index + 1) + (index === 0 ? " 🥇" : index === 1 ? " 🥈" : index === 2 ? " 🥉" : "");
-      const student = document.createElement("span");
-      student.style.flex = "1";
-      student.textContent = String(data.name || "طالب").slice(0,32);
-      const score = document.createElement("strong");
-      score.style.color = "var(--green2)";
-      score.textContent = (Number(data.points) || 0) + " نقطة";
-      row.append(rank, student, score);
-      list.appendChild(row);
+  leaderboardUnsubscribe = db.collection("leaderboard")
+    .orderBy("points", "desc")
+    .limit(50)
+    .onSnapshot(snapshot => {
+      list.innerHTML = "";
+
+      if (snapshot.empty) {
+        status.textContent = "لا توجد نتائج بعد. كن أول المتصدرين!";
+        return;
+      }
+
+      status.textContent = "أفضل " + snapshot.size + " طالبًا — يتم تحديث الترتيب تلقائيًا";
+      snapshot.forEach((doc, index) => {
+        const data = doc.data() || {};
+        const row = document.createElement("div");
+        row.className = "word";
+
+        const rank = document.createElement("b");
+        rank.textContent = (index + 1) +
+          (index === 0 ? " 🥇" : index === 1 ? " 🥈" : index === 2 ? " 🥉" : "");
+
+        const student = document.createElement("span");
+        student.style.flex = "1";
+        student.textContent = String(data.name || "طالب").slice(0,32);
+
+        const scoreLabel = document.createElement("strong");
+        scoreLabel.style.color = "var(--green2)";
+        scoreLabel.textContent = (Number(data.points) || 0) + " نقطة";
+
+        row.append(rank, student, scoreLabel);
+        list.appendChild(row);
+      });
+    }, err => {
+      console.error("Leaderboard live update error:", err);
+      status.textContent = "تعذر تحميل الترتيب. تأكد من قواعد Firestore.";
+      leaderboardUnsubscribe = null;
     });
-  } catch (err) {
-    console.error("Leaderboard load error:", err);
-    status.textContent = "تعذر تحميل الترتيب. تأكد من نشر قواعد Firestore.";
-  }
 }
 
 function changeName(){
@@ -710,6 +741,11 @@ load();
 if(name){
 $("studentName").value=name;
 start();
+}
+window.__KEA_APP_READY = true;
+if(firebaseReady){
+  loadLeaderboard();
+  if(name) syncLeaderboard();
 }
 </script>
 </body>
