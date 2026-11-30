@@ -64,6 +64,41 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .hidden{display:none!important}
 .footer{text-align:center;color:#7fa7ba;font-size:12px;margin:24px 0}
 @media(max-width:520px){body{padding:12px}.level-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.panel{padding:14px}.speech:after{display:none}}
+
+/* New academy features */
+.feature-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.feature-nav button{margin:0;padding:11px 6px;font-size:13px}
+.feature-card{background:#061c30aa;border:1px solid #62e9b533;border-radius:15px;padding:13px;margin:9px 0}
+.profile-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.profile-cover{background-size:cover;background-position:center;border:1px solid #6bd9c055;border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.profile-cover:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#06172be8,#06172b99);pointer-events:none}
+.profile-cover>*{position:relative}
+.profile-avatar{background-size:cover;background-position:center}
+.upload-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.upload-actions button{flex:1;min-width:130px}
+.profile-avatar{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,#145b49,#123f59);border:2px solid var(--green)}
+.profile-grid,.shop-grid,.badge-grid,.certificate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-stat{text-align:center;background:#061c30;border:1px solid #62e9b533;padding:12px;border-radius:13px}
+.profile-stat b{display:block;color:var(--green2);font-size:22px}
+.badge-item,.shop-item,.certificate-item{background:#09253a;border:1px solid #43db9b55;border-radius:15px;padding:13px;text-align:center}
+.badge-item.locked{opacity:.48;filter:grayscale(1)}
+.badge-icon{font-size:30px;display:block;margin-bottom:7px}
+.shop-item .price{color:var(--gold);font-weight:900;margin:8px}
+.shop-item button,.certificate-item button{width:100%;margin:4px 0}
+.cosmetic-preview{font-size:28px;margin:8px}
+.section-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.feature-nav{grid-template-columns:repeat(2,1fr)}.profile-grid,.shop-grid,.badge-grid,.certificate-grid{grid-template-columns:1fr}}
+
+
+.quick-menu-wrap{position:sticky;top:8px;z-index:30;display:flex;justify-content:flex-start;margin:0 0 10px;pointer-events:none}
+.quick-menu{position:relative;pointer-events:auto}
+.quick-menu-trigger{width:48px;height:46px;padding:0;margin:0;border-radius:14px;background:#0a263deF;color:#eafff4;border:1px solid #68e7b877;font-size:27px;line-height:1;box-shadow:0 8px 24px #0005}
+.quick-menu-list{position:absolute;top:54px;right:0;width:min(280px,calc(100vw - 42px));padding:9px;background:#09243a;border:1px solid #56dca477;border-radius:16px;box-shadow:0 16px 38px #0009;display:grid;gap:5px}
+.quick-menu-list.hidden{display:none!important}
+.quick-menu-list button{width:100%;margin:0;text-align:right;background:#123b53;color:#f2fff8;box-shadow:none;padding:12px 13px}
+.quick-menu-list button:hover{background:#176346}
+.quick-menu-caption{color:#8affbd;font-size:11px;padding:5px 10px 2px;font-weight:900}
+
 </style>
 </head>
 <body>
@@ -81,6 +116,24 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <p class="muted">تعلم • استمع • اختبر نفسك • اجمع النجوم</p>
 </section>
 <section id="app" class="hidden">
+<div class="quick-menu-wrap">
+ <div class="quick-menu">
+  <button class="quick-menu-trigger" id="quickMenuButton" type="button" aria-label="فتح القائمة" aria-expanded="false" onclick="toggleQuickMenu()">⋮</button>
+  <div class="quick-menu-list hidden" id="quickMenuList">
+   <div class="quick-menu-caption">القائمة الرئيسية</div>
+   <button onclick="goToSection('homeTop')">🏠 الرئيسية</button>
+   <button onclick="goToSection('levelsPanel')">📚 المستويات</button>
+   <button onclick="goToSection('leaderboardPanel')">🏆 لوحة المتصدرين</button>
+   <div class="quick-menu-caption">حسابك ومكافآتك</div>
+   <button onclick="menuFeature('profilePanel')">👤 الملف الشخصي</button>
+   <button onclick="menuFeature('badgesPanel')">🏅 الإنجازات والأوسمة</button>
+   <button onclick="menuFeature('shopPanel')">🛒 متجر المكافآت</button>
+   <button onclick="menuFeature('certificatesPanel')">🎓 الشهادات</button>
+   <button onclick="changeName();closeQuickMenu()">✏️ تغيير الاسم</button>
+  </div>
+ </div>
+</div>
+<div id="homeTop"></div>
 <div class="panel hero">
 <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
 <div>
@@ -103,7 +156,31 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div id="leaderboardList"></div>
 <button class="secondary" onclick="loadLeaderboard()">تحديث الترتيب ↻</button>
 </div>
-<div class="panel">
+
+<div class="feature-nav">
+<button class="secondary" onclick="showFeature('profilePanel')">👤 ملفي الشخصي</button>
+<button class="secondary" onclick="showFeature('badgesPanel')">🏅 إنجازاتي</button>
+<button class="secondary" onclick="showFeature('shopPanel')">🛒 متجر المكافآت</button>
+<button class="secondary" onclick="showFeature('certificatesPanel')">🎓 شهاداتي</button>
+</div>
+<div class="panel hidden" id="profilePanel">
+<div class="section-title-row"><h2>👤 الملف الشخصي</h2><span class="muted">STUDENT PROFILE</span></div>
+<div id="profileContent"></div>
+</div>
+<div class="panel hidden" id="badgesPanel">
+<div class="section-title-row"><h2>🏅 الإنجازات والأوسمة</h2><span id="badgeCount" class="muted"></span></div>
+<p class="muted">اجمع الأوسمة مع تقدمك في الأكاديمية.</p><div id="badgeGrid" class="badge-grid"></div>
+</div>
+<div class="panel hidden" id="shopPanel">
+<div class="section-title-row"><h2>🛒 متجر المكافآت</h2><span class="muted">رصيدك: ⭐ <b id="shopStars">0</b></span></div>
+<p class="muted">استخدم النجوم التي جمعتها لشراء عناصر تجميلية لملفك الشخصي.</p><div id="shopGrid" class="shop-grid"></div>
+</div>
+<div class="panel hidden" id="certificatesPanel">
+<div class="section-title-row"><h2>🎓 شهاداتي</h2><span class="muted">CERTIFICATES</span></div>
+<p class="muted">تحصل على شهادة عند إكمال المستويات المحددة: 2، 5، 8، 10، 15، 17، 18، 20، 22، 24، 25.</p><div id="certificateGrid" class="certificate-grid"></div>
+</div>
+
+<div class="panel" id="levelsPanel">
 <h2>اختر المستوى | CHOOSE YOUR LEVEL</h2>
 <p class="muted">المستويات تزداد صعوبة تدريجيًا. أكمل المستوى لفتح التالي.</p>
 <div id="levelGrid" class="level-grid"></div>
@@ -290,6 +367,7 @@ $("welcome").classList.remove("hidden");
 $("studentName").value=name;
 }
 function render(){
+checkAchievements();
 $("hello").textContent="أهلاً يا "+name+"!";
 $("stars").textContent=stars;
 $("points").textContent=points;
@@ -623,10 +701,13 @@ $("result").scrollIntoView({behavior:"smooth",block:"start"});
 return;
 }
 if(pass){
-if(!completed.includes(current+1))completed.push(current+1);
+if(!completed.includes(current+1)){
+ completed.push(current+1);
+ const dates=getDates();dates[current+1]=new Date().toLocaleDateString('ar-EG');saveFeatureData('kea_cert_dates',dates);
+ stars+=30;points+=10;
+}
 if(unlocked<25)unlocked=Math.max(unlocked,current+2);
-stars+=30;
-points+=10;
+checkAchievements();
 save();
 syncLeaderboard();
 }
@@ -639,6 +720,8 @@ $("result").innerHTML=pass?
 <p>${L[current][0]} — ${L[current][1]}</p>
 <div class="reward"><span>⭐ +30 نجمة</span><span>🏆 +10 نقاط</span></div>
 <p>نتيجتك: ${score} من ${qs.length}</p>
+<button class="secondary" onclick="showFeature('certificatesPanel')">🎓 عرض شهاداتي</button>
+<button class="dark" onclick="showFeature('badgesPanel')">🏅 عرض الأوسمة</button>
 <button onclick="backToLevels()">العودة للمستويات</button>
 ${current<24?'<button class="secondary" onclick="openLevel('+(current+1)+')">المستوى التالي ▶</button>':''}`
 :
@@ -653,6 +736,166 @@ render();
 function escapeHTML(s){
 return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
+const BADGES=[
+{id:'first',icon:'🌟',title:'البداية القوية',desc:'إكمال أول مستوى',test:()=>completed.length>=1},
+{id:'five',icon:'🎖️',title:'متعلم نشيط',desc:'إكمال 5 مستويات',test:()=>completed.length>=5},
+{id:'ten',icon:'🏅',title:'خبير الفرنسية',desc:'إكمال 10 مستويات',test:()=>completed.length>=10},
+{id:'all',icon:'👑',title:'أسطورة الأكاديمية',desc:'إكمال المستويات الـ25',test:()=>completed.length>=25},
+{id:'points100',icon:'💯',title:'جامع النقاط',desc:'جمع 100 نقطة',test:()=>points>=100},
+{id:'stars500',icon:'💎',title:'ثروة النجوم',desc:'جمع 500 نجمة',test:()=>stars>=500},
+{id:'shop',icon:'🛍️',title:'أول عملية شراء',desc:'شراء أول مكافأة من المتجر',test:()=>getPurchases().length>=1}
+];
+const SHOP_ITEMS=[
+{id:'frame_gold',icon:'🟡',name:'إطار ذهبي',desc:'إطار ذهبي لامع للصورة الرمزية',price:60,type:'frame',value:'gold'},
+{id:'frame_blue',icon:'🔷',name:'إطار أزرق',desc:'إطار أزرق أنيق',price:45,type:'frame',value:'blue'},
+{id:'frame_fire',icon:'🔥',name:'إطار اللهب',desc:'إطار ناري مميز',price:110,type:'frame',value:'fire'},
+{id:'frame_rainbow',icon:'🌈',name:'إطار قوس قزح',desc:'ألوان مبهجة حول صورتك',price:130,type:'frame',value:'rainbow'},
+{id:'frame_purple',icon:'💜',name:'إطار بنفسجي',desc:'إطار بنفسجي ملكي',price:75,type:'frame',value:'purple'},
+{id:'frame_diamond',icon:'💎',name:'إطار الألماس',desc:'إطار فاخر للمتفوقين',price:180,type:'frame',value:'diamond'},
+{id:'bg_emerald',icon:'🌿',name:'خلفية زمردية',desc:'لمسة خضراء هادئة لملفك',price:80,type:'background',value:'emerald'},
+{id:'bg_violet',icon:'🌌',name:'خلفية مجرّية',desc:'ألوان بنفسجية كأنها من الفضاء',price:100,type:'background',value:'violet'},
+{id:'bg_ocean',icon:'🌊',name:'خلفية المحيط',desc:'درجات الأزرق والأمواج',price:95,type:'background',value:'ocean'},
+{id:'bg_sunset',icon:'🌅',name:'خلفية الغروب',desc:'ألوان الغروب الدافئة',price:105,type:'background',value:'sunset'},
+{id:'bg_neon',icon:'⚡',name:'خلفية نيون',desc:'ستايل مضيء وعصري',price:150,type:'background',value:'neon'},
+{id:'bg_gold',icon:'✨',name:'خلفية ذهبية',desc:'مظهر ذهبي فخم',price:170,type:'background',value:'gold'},
+{id:'bg_ice',icon:'❄️',name:'خلفية جليدية',desc:'درجات باردة ومنعشة',price:90,type:'background',value:'ice'},
+{id:'bg_forest',icon:'🌳',name:'خلفية الغابة',desc:'ألوان الطبيعة الخضراء',price:90,type:'background',value:'forest'},
+{id:'bg_candy',icon:'🍭',name:'خلفية الحلوى',desc:'ألوان مرحة ومبهجة',price:115,type:'background',value:'candy'},
+{id:'bg_midnight',icon:'🌙',name:'خلفية منتصف الليل',desc:'كحلي داكن ونجوم',price:125,type:'background',value:'midnight'},
+{id:'title_star',icon:'⭐',name:'لقب النجم',desc:'لقب يظهر أسفل اسمك',price:50,type:'title',value:'⭐ نجم الأكاديمية'},
+{id:'title_master',icon:'🏆',name:'لقب بطل الفرنسية',desc:'لقب خاص للمتفوقين',price:120,type:'title',value:'🏆 بطل الفرنسية'},
+{id:'title_genius',icon:'🧠',name:'لقب العبقري',desc:'لأصحاب التفكير السريع',price:140,type:'title',value:'🧠 عبقري الفرنسية'},
+{id:'title_legend',icon:'👑',name:'لقب الأسطورة',desc:'لقب ملكي مميز',price:220,type:'title',value:'👑 أسطورة الأكاديمية'},
+{id:'title_explorer',icon:'🧭',name:'لقب المستكشف',desc:'لمحبي اكتشاف الكلمات',price:85,type:'title',value:'🧭 مستكشف الكلمات'},
+{id:'title_champion',icon:'🥇',name:'لقب البطل',desc:'لقب ذهبي للإنجاز',price:160,type:'title',value:'🥇 بطل التعلّم'},
+{id:'avatar_fox',icon:'🦊',name:'شخصية الثعلب',desc:'اجعل الثعلب صورتك الرمزية',price:70,type:'avatar',value:'🦊'},
+{id:'avatar_panda',icon:'🐼',name:'شخصية الباندا',desc:'باندا لطيف في ملفك',price:70,type:'avatar',value:'🐼'},
+{id:'avatar_lion',icon:'🦁',name:'شخصية الأسد',desc:'أسد شجاع لصورتك',price:90,type:'avatar',value:'🦁'},
+{id:'avatar_robot',icon:'🤖',name:'شخصية الروبوت',desc:'ستايل تقني مستقبلي',price:100,type:'avatar',value:'🤖'},
+{id:'avatar_alien',icon:'👽',name:'شخصية فضائية',desc:'ضيف من كوكب آخر',price:110,type:'avatar',value:'👽'},
+{id:'avatar_penguin',icon:'🐧',name:'شخصية البطريق',desc:'بطريق مرح',price:75,type:'avatar',value:'🐧'},
+{id:'avatar_dragon',icon:'🐉',name:'شخصية التنين',desc:'تنين أسطوري',price:150,type:'avatar',value:'🐉'}
+];
+const AVATARS=['👨‍🎓','🧑‍🎓','🦊','🐼','🦁','🐸','🐯','🐨'];
+function getBadges(){try{return JSON.parse(localStorage.getItem('kea_badges')||'[]')}catch(e){return []}}
+function getPurchases(){try{return JSON.parse(localStorage.getItem('kea_purchases')||'[]')}catch(e){return []}}
+function getEquipped(){try{return JSON.parse(localStorage.getItem('kea_equipped')||'{}')}catch(e){return {}}}
+function getDates(){try{return JSON.parse(localStorage.getItem('kea_cert_dates')||'{}')}catch(e){return {}}}
+function saveFeatureData(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function checkAchievements(){
+ let earned=getBadges(),changed=false;
+ BADGES.forEach(b=>{if(b.test()&&!earned.includes(b.id)){earned.push(b.id);changed=true;}});
+ if(changed){saveFeatureData('kea_badges',earned);}
+}
+function closeQuickMenu(){
+ const list=$('quickMenuList'),button=$('quickMenuButton');
+ if(list)list.classList.add('hidden');if(button)button.setAttribute('aria-expanded','false');
+}
+function toggleQuickMenu(){
+ const list=$('quickMenuList'),button=$('quickMenuButton');if(!list)return;
+ const opening=list.classList.contains('hidden');list.classList.toggle('hidden');
+ if(button)button.setAttribute('aria-expanded',String(opening));
+}
+function goToSection(id){
+ closeQuickMenu();
+ const target=$(id);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function menuFeature(id){
+ closeQuickMenu();showFeature(id);
+}
+document.addEventListener('click',function(event){
+ const menu=document.querySelector('.quick-menu');
+ if(menu&&!menu.contains(event.target))closeQuickMenu();
+});
+function showFeature(id){
+ ['profilePanel','badgesPanel','shopPanel','certificatesPanel'].forEach(x=>$(x).classList.add('hidden'));
+ $(id).classList.remove('hidden');
+ if(id==='profilePanel')renderProfile();
+ if(id==='badgesPanel')renderBadges();
+ if(id==='shopPanel')renderShop();
+ if(id==='certificatesPanel')renderCertificates();
+ $(id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function profileBackground(value){
+ const backgrounds={
+ emerald:'linear-gradient(135deg,#0c684b,#123b55)',violet:'linear-gradient(135deg,#48276f,#123b55)',
+ ocean:'linear-gradient(135deg,#075985,#0e7490)',sunset:'linear-gradient(135deg,#9a3412,#7e22ce)',
+ neon:'linear-gradient(135deg,#164e63,#701a75)',gold:'linear-gradient(135deg,#854d0e,#713f12)',
+ ice:'linear-gradient(135deg,#155e75,#334155)',forest:'linear-gradient(135deg,#14532d,#365314)',
+ candy:'linear-gradient(135deg,#9d174d,#6d28d9)',midnight:'linear-gradient(135deg,#111827,#172554)'
+ };
+ return backgrounds[value]||'linear-gradient(135deg,#145b49,#123f59)';
+}
+function frameStyle(value){
+ const frames={gold:'3px solid #ffd45e',blue:'3px solid #42c8ed',fire:'4px solid #fb6b35',rainbow:'4px solid #d946ef',purple:'4px solid #a78bfa',diamond:'4px double #67e8f9'};
+ return frames[value]||'2px solid var(--green)';
+}
+function renderProfile(){
+ const equipped=getEquipped(),avatarIcon=localStorage.getItem('kea_avatar')||'👨‍🎓';
+ const uploaded=localStorage.getItem('kea_profile_bg')||'';
+ const bg=uploaded?`linear-gradient(90deg,#06172bdc,#06172b88),url("${uploaded}")`:profileBackground(equipped.background);
+ const border=frameStyle(equipped.frame),title=equipped.title||'طالب في الأكاديمية';
+ $('profileContent').innerHTML=`<div class="feature-card profile-cover" style="background-image:${bg}"><div class="profile-head"><div class="profile-avatar" style="background:${profileBackground(equipped.background)};border:${border}">${avatarIcon}</div><div><h2 style="margin:0 0 5px">${escapeHTML(name)}</h2><div class="muted">${escapeHTML(title)}</div><div class="muted">🇫🇷 طالب في Kevin Essam French Academy</div></div></div><p style="margin:14px 0 5px"><b>اختر صورتك الرمزية</b></p><div>${AVATARS.map(a=>`<button class="dark" onclick="setAvatar('${a}')" aria-label="اختيار ${a}">${a}</button>`).join('')}</div><div class="upload-actions"><button class="secondary" onclick="document.getElementById('profileBgUpload').click()">📷 ارفع صورة من جهازك</button>${uploaded?'<button class="dark" onclick="removeProfileBackground()">إزالة الصورة</button>':''}</div><input id="profileBgUpload" type="file" accept="image/*" hidden onchange="uploadProfileBackground(event)"><small class="muted">الصورة تظهر خلفية للملف الشخصي فقط، ولا تغيّر خلفية التطبيق.</small></div><div class="profile-grid"><div class="profile-stat"><b>${points}</b><small>النقاط</small></div><div class="profile-stat"><b>${stars} ⭐</b><small>النجوم</small></div><div class="profile-stat"><b>${completed.length}/25</b><small>مستويات مكتملة</small></div><div class="profile-stat"><b>${getBadges().length}</b><small>أوسمة مكتسبة</small></div></div><div class="feature-card"><b>🛍️ المقتنيات:</b><p class="muted">${getPurchases().length} عنصر تم شراؤه</p><b>🏅 آخر إنجازاتك:</b><p class="muted">${BADGES.filter(b=>getBadges().includes(b.id)).slice(-3).map(b=>b.icon+' '+b.title).join(' • ')||'ابدأ رحلتك لتحصل على أول وسام!'}</p></div>`;
+}
+function uploadProfileBackground(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){alert('اختَر ملف صورة من فضلك.');return;}
+ if(file.size>12*1024*1024){alert('الصورة كبيرة جدًا. اختَر صورة أقل من 12 ميجابايت.');event.target.value='';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const max=1100,scale=Math.min(1,max/Math.max(img.width,img.height));
+   const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+   try{localStorage.setItem('kea_profile_bg',canvas.toDataURL('image/jpeg',0.78));renderProfile();}
+   catch(e){alert('مساحة التخزين في المتصفح غير كافية. جرّب صورة أصغر.');}
+  };
+  img.onerror=()=>alert('لم نتمكن من قراءة الصورة. جرّب صورة أخرى.');
+  img.src=reader.result;
+ };
+ reader.onerror=()=>alert('حدثت مشكلة أثناء تحميل الصورة.');
+ reader.readAsDataURL(file);
+}
+function removeProfileBackground(){localStorage.removeItem('kea_profile_bg');renderProfile();}
+function setAvatar(a){localStorage.setItem('kea_avatar',a);renderProfile();}
+function renderBadges(){
+ checkAchievements();const earned=getBadges();$('badgeCount').textContent=earned.length+' / '+BADGES.length+' أوسمة';
+ $('badgeGrid').innerHTML=BADGES.map(b=>`<div class="badge-item ${earned.includes(b.id)?'':'locked'}"><span class="badge-icon">${earned.includes(b.id)?b.icon:'🔒'}</span><b>${b.title}</b><p class="muted">${b.desc}</p><small>${earned.includes(b.id)?'تم الحصول عليه ✓':'لم يتم فتحه بعد'}</small></div>`).join('');
+}
+function renderShop(){
+ const bought=getPurchases(),equipped=getEquipped();$('shopStars').textContent=stars;
+ $('shopGrid').innerHTML=SHOP_ITEMS.map(item=>{const owned=bought.includes(item.id);const active=(item.type==='frame'?equipped.frame:item.type==='background'?equipped.background:item.type==='title'?equipped.title:localStorage.getItem('kea_avatar'))===item.value;return `<div class="shop-item"><span class="badge-icon">${item.icon}</span><b>${item.name}</b><p class="muted">${item.desc}</p><div class="price">⭐ ${item.price}</div>${owned?`<button class="secondary" onclick="equipItem('${item.id}')">${active?'مُفعّل ✓':'استخدم العنصر'}</button>`:`<button onclick="buyItem('${item.id}')" ${stars<item.price?'disabled':''}>شراء</button>`}</div>`}).join('');
+}
+function buyItem(id){
+ const item=SHOP_ITEMS.find(x=>x.id===id);if(!item)return;let bought=getPurchases();if(bought.includes(id))return;
+ if(stars<item.price){alert('نجومك غير كافية لشراء هذا العنصر.');return;}
+ if(!confirm(`هل تريد شراء ${item.name} مقابل ${item.price} نجمة؟`))return;
+ stars-=item.price;bought.push(id);saveFeatureData('kea_purchases',bought);save();syncLeaderboard();equipItem(id);render();renderShop();
+}
+function equipItem(id){
+ const item=SHOP_ITEMS.find(x=>x.id===id);if(!item||!getPurchases().includes(id))return;
+ const e=getEquipped();if(item.type==='frame')e.frame=item.value;if(item.type==='background')e.background=item.value;if(item.type==='title')e.title=item.value;if(item.type==='avatar'){localStorage.setItem('kea_avatar',item.value);}
+ saveFeatureData('kea_equipped',e);renderShop();renderProfile();
+}
+const CERTIFICATE_LEVELS=[2,5,8,10,15,17,18,20,22,24,25];
+function renderCertificates(){
+ const list=CERTIFICATE_LEVELS.filter(level=>completed.includes(level));
+ const next=CERTIFICATE_LEVELS.find(level=>!completed.includes(level));
+ $('certificateGrid').innerHTML=list.length?list.map(level=>`<div class="certificate-item"><span class="badge-icon">🎓</span><b>شهادة المستوى ${level}</b><p class="muted">${L[level-1][0]} — ${L[level-1][1]}</p><button onclick="printCertificate(${level})">عرض / طباعة الشهادة</button></div>`).join(''):'<p class="muted">لم تحصل على شهادة بعد. أكمل المستوى 2 بنجاح لتحصل على أول شهادة!</p>';
+ if(next) $('certificateGrid').innerHTML+=`<p class="muted" style="grid-column:1/-1">🎯 الشهادة القادمة: بعد إكمال المستوى ${next}</p>`;
+ else $('certificateGrid').innerHTML+='<p class="muted" style="grid-column:1/-1">🏆 مبروك! حصلت على جميع شهادات الأكاديمية الـ11.</p>';
+}
+function printCertificate(level){
+ if(!CERTIFICATE_LEVELS.includes(Number(level))){alert('الشهادة متاحة فقط للمستويات المحددة في الأكاديمية.');return;}
+ if(!completed.includes(level)){alert('أكمل المستوى المحدد أولًا للحصول على الشهادة.');return;}
+ const date=getDates()[level]||new Date().toLocaleDateString('ar-EG');
+ const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لعرض الشهادة.');return;}
+ w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>شهادة إتمام المستوى ${level}</title><style>body{font-family:Arial,Tahoma,sans-serif;background:#eef6f2;padding:35px;color:#123} .cert{max-width:850px;margin:30px auto;background:white;border:12px double #159568;padding:55px 35px;text-align:center;min-height:480px;box-sizing:border-box}h1{color:#087b55;font-size:38px}h2{font-size:30px;color:#123f59}.name{font-size:34px;color:#087b55;font-weight:bold;margin:25px}.seal{font-size:45px;margin:18px}.date{margin-top:35px;color:#456}button{padding:12px 25px;background:#087b55;color:white;border:0;border-radius:8px;font-size:16px}@media print{body{background:white;padding:0}.cert{margin:0 auto;page-break-inside:avoid}button{display:none}}</style></head><body><div class="cert"><div class="seal">🇫🇷 🏆 🇫🇷</div><h1>شهادة إتمام بنجاح</h1><p>تشهد أكاديمية</p><h2>KEVIN ESSAM FRENCH ACADEMY</h2><p>بأن الطالب / الطالبة</p><div class="name">${escapeHTML(name)}</div><p>قد أتم بنجاح المستوى رقم <b>${level} من 25</b></p><h2>${escapeHTML(L[level-1][0])}</h2><p>${escapeHTML(L[level-1][1])}</p><div class="date">تاريخ الحصول على الشهادة: ${date}</div><div class="seal">⭐ Félicitations ! ⭐</div><p>استمر في التعلم والتميز</p></div><div style="text-align:center"><button onclick="window.print()">طباعة / حفظ PDF</button></div></body></html>`);
+ w.document.close();
+}
+
 function backToLevels(){
 $("lesson").classList.add("hidden");
 $("quiz").classList.add("hidden");
