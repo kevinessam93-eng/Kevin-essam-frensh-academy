@@ -27,7 +27,7 @@ button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(
 button.secondary{background:linear-gradient(110deg,#1677a7,#42c8ed);color:#fff}
 button.dark{background:#183d55;color:#e8faff;border:1px solid #4f9bb4}
 button:disabled{opacity:.38;cursor:not-allowed}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:15px}
 .stat{background:#061c30aa;border:1px solid #62e9b533;border-radius:15px;padding:12px;text-align:center}
 .stat b{display:block;color:var(--green2);font-size:23px}
 .stat small{color:var(--muted)}
@@ -63,7 +63,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .center{text-align:center}
 .hidden{display:none!important}
 .footer{text-align:center;color:#7fa7ba;font-size:12px;margin:24px 0}
-@media(max-width:520px){body{padding:12px}.level-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.panel{padding:14px}.speech:after{display:none}}
+@media(max-width:520px){body{padding:12px}.level-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:14px}.speech:after{display:none}}
 
 /* New academy features */
 .feature-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
@@ -150,6 +150,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="stat"><b id="stars">0</b><small>⭐ النجوم</small></div>
 <div class="stat"><b id="done">0/25</b><small>المستويات</small></div>
 <div class="stat"><b id="points">0</b><small>النقاط</small></div>
+<div class="stat"><b id="streakCount">0 🔥</b><small>أيام متتالية</small></div>
 </div>
 </div>
 <div class="panel" id="leaderboardPanel">
@@ -211,6 +212,9 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <button id="listeningNext" onclick="nextListeningQuestion()" disabled>السؤال التالي ←</button>
 <button class="dark" onclick="startListening()">إعادة الاختبار ↻</button>
 </div>
+</div>
+
+
 </div>
 
 <div class="panel" id="levelsPanel">
@@ -329,11 +333,22 @@ function start(){
 let n=$("studentName").value.trim();
 if(!n){alert("اكتب اسمك أولًا");return}
 name=n;save();
+updateLearningStreak();
 $("welcome").classList.add("hidden");
 $("app").classList.remove("hidden");
 render();
 loadLeaderboard();
 syncLeaderboard();
+}
+
+function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;}
+function getLearningStreak(){return Math.max(0,Number(localStorage.getItem('kea_streak_count')||0));}
+function updateLearningStreak(){
+ const today=localDateKey(),last=localStorage.getItem('kea_streak_last_date')||'';
+ if(last===today)return;
+ const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+ const next=last===localDateKey(yesterday)?getLearningStreak()+1:1;
+ localStorage.setItem('kea_streak_count',String(next));localStorage.setItem('kea_streak_last_date',today);
 }
 function syncLeaderboard(){
 if (!firebaseReady || !firebaseUser || !name) return;
@@ -377,8 +392,12 @@ const data = doc.data() || {};
 const row = document.createElement("div");
 row.className = "word";
 const rank = document.createElement("b");
-rank.textContent = (index + 1) +
-(index === 0 ? " 🥇" : index === 1 ? " 🥈" : index === 2 ? " 🥉" : "");
+rank.style.minWidth = "112px";
+rank.style.fontSize = "14px";
+rank.textContent = index === 0 ? "الأول 🥇👑" :
+index === 1 ? "الثاني 🥈" :
+index === 2 ? "الثالث 🥉" :
+"المركز " + (index + 1) + " 🏅";
 const student = document.createElement("span");
 student.style.flex = "1";
 student.textContent = String(data.name || "طالب").slice(0,32);
@@ -404,6 +423,7 @@ checkAchievements();
 $("hello").textContent="أهلاً يا "+name+"!";
 $("stars").textContent=stars;
 $("points").textContent=points;
+const streakEl=$("streakCount");if(streakEl)streakEl.textContent=getLearningStreak()+" 🔥";
 $("done").textContent=completed.length+"/25";
 $("levelGrid").innerHTML="";
 L.forEach((l,i)=>{
@@ -1004,6 +1024,7 @@ function awardVoiceGame(type){
  const panel=$(type==='speaking'?'pronunciationFeedback':'listeningFeedback');
  panel.textContent+=' 🎁 حصلت على 10 نقاط و5 نجوم!';
 }
+
 
 function backToLevels(){
 $("lesson").classList.add("hidden");
