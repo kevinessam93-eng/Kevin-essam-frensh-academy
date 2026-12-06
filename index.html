@@ -88,6 +88,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 .cosmetic-preview{font-size:28px;margin:8px}
 .section-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media(max-width:520px){.feature-nav{grid-template-columns:repeat(2,1fr)}.profile-grid,.shop-grid,.badge-grid,.certificate-grid{grid-template-columns:1fr}}
+.voice-card{background:#061c30aa;border:1px solid #62e9b555;border-radius:16px;padding:16px;margin:10px 0;text-align:center}.voice-word{font-size:clamp(25px,6vw,36px);font-weight:900;color:var(--green2);margin:14px 0}.voice-result{padding:12px;border-radius:12px;background:#0a2b40;margin:12px 0;line-height:1.7}.voice-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.voice-actions button{min-width:130px}.mic-button{font-size:20px;padding:15px 22px}.voice-progress{height:8px;background:#061a2b;border-radius:20px;overflow:hidden;margin:12px 0}.voice-progress i{display:block;height:100%;background:linear-gradient(90deg,#13bd75,#78ffb0);width:0}
 
 
 .quick-menu-wrap{position:sticky;top:8px;z-index:30;display:flex;justify-content:flex-start;margin:0 0 10px;pointer-events:none}
@@ -123,6 +124,8 @@ button:disabled{opacity:.38;cursor:not-allowed}
    <div class="quick-menu-caption">القائمة الرئيسية</div>
    <button onclick="goToSection('homeTop')">🏠 الرئيسية</button>
    <button onclick="goToSection('levelsPanel')">📚 المستويات</button>
+   <button onclick="showFeature('pronunciationPanel');closeQuickMenu()">🎤 تحدي النطق</button>
+   <button onclick="showFeature('listeningPanel');closeQuickMenu()">🎧 اختبار الاستماع</button>
    <button onclick="goToSection('leaderboardPanel')">🏆 لوحة المتصدرين</button>
    <div class="quick-menu-caption">حسابك ومكافآتك</div>
    <button onclick="menuFeature('profilePanel')">👤 الملف الشخصي</button>
@@ -162,6 +165,8 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <button class="secondary" onclick="showFeature('badgesPanel')">🏅 إنجازاتي</button>
 <button class="secondary" onclick="showFeature('shopPanel')">🛒 متجر المكافآت</button>
 <button class="secondary" onclick="showFeature('certificatesPanel')">🎓 شهاداتي</button>
+<button class="secondary" onclick="showFeature('pronunciationPanel')">🎤 تحدي النطق</button>
+<button class="secondary" onclick="showFeature('listeningPanel')">🎧 اختبار الاستماع</button>
 </div>
 <div class="panel hidden" id="profilePanel">
 <div class="section-title-row"><h2>👤 الملف الشخصي</h2><span class="muted">STUDENT PROFILE</span></div>
@@ -178,6 +183,34 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="panel hidden" id="certificatesPanel">
 <div class="section-title-row"><h2>🎓 شهاداتي</h2><span class="muted">CERTIFICATES</span></div>
 <p class="muted">تحصل على شهادة عند إكمال المستويات المحددة: 2، 5، 8، 10، 15، 17، 18، 20، 22، 24، 25.</p><div id="certificateGrid" class="certificate-grid"></div>
+</div>
+
+<div class="panel hidden" id="pronunciationPanel">
+<h2>🎤 تحدي النطق | SPEAKING CHALLENGE</h2>
+<p class="muted">استمع للكلمة، ثم اضغط الميكروفون وانطقها بالفرنسية. سيعرض المتصفح النص الذي تعرّف عليه.</p>
+<div class="voice-card">
+<div class="muted" id="pronunciationCounter">جاهز للتحدي</div>
+<div class="voice-word" id="pronunciationTarget">Bonjour</div>
+<div class="voice-actions"><button class="secondary" onclick="speak($('pronunciationTarget').textContent)">🔊 اسمع النطق الصحيح</button><button class="mic-button" id="pronunciationMic" onclick="recordPronunciation()">🎙️ ابدأ النطق</button></div>
+<div class="voice-result" id="pronunciationFeedback" aria-live="polite">اضغط على الميكروفون واسمح للمتصفح باستخدامه.</div>
+<div class="voice-progress"><i id="pronunciationProgress"></i></div>
+<button onclick="nextPronunciation()" id="pronunciationNext" disabled>الكلمة التالية ←</button>
+<button class="dark" onclick="startPronunciation()">إعادة التحدي ↻</button>
+</div>
+<p class="muted">ملاحظة: تقييم النطق يعتمد على دقة التعرّف الصوتي في المتصفح، وليس تحليلًا احترافيًا للهجة.</p>
+</div>
+<div class="panel hidden" id="listeningPanel">
+<h2>🎧 اختبار الاستماع | LISTENING TEST</h2>
+<p class="muted">اضغط استمع، ثم اختر المعنى الصحيح من أربعة اختيارات.</p>
+<div class="voice-card">
+<div class="muted" id="listeningCounter">السؤال 1 من 5</div>
+<div class="voice-word">🎧 Écoute bien !</div>
+<button class="secondary" onclick="playListeningQuestion()">🔊 استمع للكلمة</button>
+<div id="listeningAnswers" class="options" style="margin-top:14px"></div>
+<div class="voice-result" id="listeningFeedback" aria-live="polite">استمع جيدًا ثم اختر الإجابة.</div>
+<button id="listeningNext" onclick="nextListeningQuestion()" disabled>السؤال التالي ←</button>
+<button class="dark" onclick="startListening()">إعادة الاختبار ↻</button>
+</div>
 </div>
 
 <div class="panel" id="levelsPanel">
@@ -809,12 +842,14 @@ document.addEventListener('click',function(event){
  if(menu&&!menu.contains(event.target))closeQuickMenu();
 });
 function showFeature(id){
- ['profilePanel','badgesPanel','shopPanel','certificatesPanel'].forEach(x=>$(x).classList.add('hidden'));
+ ['profilePanel','badgesPanel','shopPanel','certificatesPanel','pronunciationPanel','listeningPanel'].forEach(x=>$(x).classList.add('hidden'));
  $(id).classList.remove('hidden');
  if(id==='profilePanel')renderProfile();
  if(id==='badgesPanel')renderBadges();
  if(id==='shopPanel')renderShop();
  if(id==='certificatesPanel')renderCertificates();
+ if(id==='pronunciationPanel')startPronunciation();
+ if(id==='listeningPanel')startListening();
  $(id).scrollIntoView({behavior:'smooth',block:'start'});
 }
 function profileBackground(value){
@@ -894,6 +929,80 @@ function printCertificate(level){
  const w=window.open('','_blank');if(!w){alert('اسمح بفتح النوافذ المنبثقة لعرض الشهادة.');return;}
  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>شهادة إتمام المستوى ${level}</title><style>body{font-family:Arial,Tahoma,sans-serif;background:#eef6f2;padding:35px;color:#123} .cert{max-width:850px;margin:30px auto;background:white;border:12px double #159568;padding:55px 35px;text-align:center;min-height:480px;box-sizing:border-box}h1{color:#087b55;font-size:38px}h2{font-size:30px;color:#123f59}.name{font-size:34px;color:#087b55;font-weight:bold;margin:25px}.seal{font-size:45px;margin:18px}.date{margin-top:35px;color:#456}button{padding:12px 25px;background:#087b55;color:white;border:0;border-radius:8px;font-size:16px}@media print{body{background:white;padding:0}.cert{margin:0 auto;page-break-inside:avoid}button{display:none}}</style></head><body><div class="cert"><div class="seal">🇫🇷 🏆 🇫🇷</div><h1>شهادة إتمام بنجاح</h1><p>تشهد أكاديمية</p><h2>KEVIN ESSAM FRENCH ACADEMY</h2><p>بأن الطالب / الطالبة</p><div class="name">${escapeHTML(name)}</div><p>قد أتم بنجاح المستوى رقم <b>${level} من 25</b></p><h2>${escapeHTML(L[level-1][0])}</h2><p>${escapeHTML(L[level-1][1])}</p><div class="date">تاريخ الحصول على الشهادة: ${date}</div><div class="seal">⭐ Félicitations ! ⭐</div><p>استمر في التعلم والتميز</p></div><div style="text-align:center"><button onclick="window.print()">طباعة / حفظ PDF</button></div></body></html>`);
  w.document.close();
+}
+
+
+// Speaking and listening mini-games. Speech recognition requires a supported browser and microphone permission.
+let pronunciationItems=[],pronunciationIndex=0,pronunciationPassed=0,listeningItems=[],listeningIndex=0,listeningScore=0;
+function currentVocabulary(){return L[current] ? L[current][3] : L[0][3];}
+function normalizeFrench(value){return String(value||'').toLocaleLowerCase('fr-FR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function startPronunciation(){
+ pronunciationItems=shuffle(currentVocabulary()).slice(0,Math.min(5,currentVocabulary().length));pronunciationIndex=0;pronunciationPassed=0;
+ $('pronunciationNext').disabled=true;$('pronunciationFeedback').textContent='اضغط على الميكروفون وانطق الكلمة كما سمعتها.';showPronunciationItem();
+}
+function showPronunciationItem(){
+ const item=pronunciationItems[pronunciationIndex];if(!item)return;
+ $('pronunciationTarget').textContent=item.split('|')[0];$('pronunciationCounter').textContent='الكلمة '+(pronunciationIndex+1)+' من '+pronunciationItems.length;
+ $('pronunciationProgress').style.width=(pronunciationIndex/pronunciationItems.length*100)+'%';$('pronunciationNext').disabled=true;
+ $('pronunciationFeedback').textContent='المعنى: '+item.split('|')[1]+' — اضغط الميكروفون وابدأ.';
+}
+function recordPronunciation(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){$('pronunciationFeedback').textContent='المتصفح لا يدعم التعرف على الصوت. جرّب Google Chrome مع السماح باستخدام الميكروفون.';return;}
+ const target=$('pronunciationTarget').textContent,recognition=new SpeechRecognition();
+ recognition.lang='fr-FR';recognition.interimResults=false;recognition.maxAlternatives=3;
+ $('pronunciationMic').disabled=true;$('pronunciationFeedback').textContent='🎙️ أستمع إليك الآن...';
+ recognition.onresult=event=>{
+  const alternatives=Array.from(event.results[0]).map(x=>x.transcript);const expected=normalizeFrench(target);
+  const match=alternatives.some(t=>normalizeFrench(t)===expected || (expected.length>5&&normalizeFrench(t).includes(expected)));
+  const heard=alternatives[0]||'';
+  if(match){pronunciationPassed++;$('pronunciationFeedback').textContent='ممتاز! تعرّف المتصفح على: '+heard+' ✓';}
+  else $('pronunciationFeedback').textContent='المتصفح سمع: '+heard+' — الكلمة المطلوبة: '+target+'. استمع وحاول مرة أخرى أو انتقل للكلمة التالية.';
+  $('pronunciationNext').disabled=false;
+ };
+ recognition.onerror=event=>{$('pronunciationFeedback').textContent=event.error==='not-allowed'?'لم تسمح باستخدام الميكروفون. فعّل إذن الميكروفون للموقع.':'لم نتمكن من سماعك بوضوح. حاول مرة أخرى.';};
+ recognition.onend=()=>{$('pronunciationMic').disabled=false;};
+ try{recognition.start();}catch(e){$('pronunciationMic').disabled=false;$('pronunciationFeedback').textContent='تعذر بدء الميكروفون. حاول مرة أخرى.';}
+}
+function nextPronunciation(){
+ pronunciationIndex++;
+ if(pronunciationIndex<pronunciationItems.length){showPronunciationItem();return;}
+ $('pronunciationTarget').textContent='Bravo !';$('pronunciationCounter').textContent='انتهى تحدي النطق';$('pronunciationProgress').style.width='100%';$('pronunciationNext').disabled=true;
+ $('pronunciationFeedback').textContent='تعرّف المتصفح على '+pronunciationPassed+' من '+pronunciationItems.length+' كلمات بشكل صحيح. '+(pronunciationPassed>=3?'أحسنت!':'استمر في التدريب، ستتحسن مع المحاولة.');
+ if(pronunciationPassed>=3)awardVoiceGame('speaking');
+}
+function startListening(){
+ const vocab=currentVocabulary();listeningItems=shuffle(vocab).slice(0,Math.min(5,vocab.length));listeningIndex=0;listeningScore=0;showListeningQuestion();
+}
+function showListeningQuestion(){
+ const item=listeningItems[listeningIndex];if(!item)return;
+ const [fr,ar]=item.split('|');$('listeningCounter').textContent='السؤال '+(listeningIndex+1)+' من '+listeningItems.length;
+ $('listeningFeedback').textContent='استمع للكلمة ثم اختر معناها.';$('listeningNext').disabled=true;
+ const all=L.flatMap(x=>x[3].map(w=>w.split('|')[1])).filter(x=>x&&x!==ar);
+ const options=shuffle([ar,...shuffle([...new Set(all)]).slice(0,3)]);
+ $('listeningAnswers').innerHTML='';options.forEach(option=>{const b=document.createElement('button');b.textContent=option;b.onclick=()=>answerListening(option,ar);$('listeningAnswers').appendChild(b);});
+ $('listeningAnswers').dataset.word=fr;
+}
+function playListeningQuestion(){const fr=$('listeningAnswers').dataset.word;if(fr)speak(fr);}
+function answerListening(choice,correct){
+ const ok=choice===correct;if(ok)listeningScore++;
+ $('listeningFeedback').textContent=ok?'إجابة صحيحة! ممتاز ⭐':'الإجابة الصحيحة هي: '+correct;
+ Array.from($('listeningAnswers').querySelectorAll('button')).forEach(b=>b.disabled=true);
+ $('listeningNext').disabled=false;
+}
+function nextListeningQuestion(){
+ listeningIndex++;
+ if(listeningIndex<listeningItems.length){showListeningQuestion();return;}
+ $('listeningCounter').textContent='انتهى اختبار الاستماع';$('listeningAnswers').innerHTML='';$('listeningNext').disabled=true;
+ $('listeningFeedback').textContent='نتيجتك: '+listeningScore+' من '+listeningItems.length+'. '+(listeningScore>=3?'أحسنت!':'واصل التدريب وستتحسن!');
+ if(listeningScore>=3)awardVoiceGame('listening');
+}
+function awardVoiceGame(type){
+ const key='kea_voice_reward_'+type+'_'+new Date().toISOString().slice(0,10);
+ if(localStorage.getItem(key))return;
+ localStorage.setItem(key,'1');points+=10;stars+=5;save();syncLeaderboard();render();
+ const panel=$(type==='speaking'?'pronunciationFeedback':'listeningFeedback');
+ panel.textContent+=' 🎁 حصلت على 10 نقاط و5 نجوم!';
 }
 
 function backToLevels(){
