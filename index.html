@@ -499,13 +499,67 @@ try{arr=JSON.parse(localStorage.getItem("kea_practiced")||"[]")}catch(e){}
 if(!arr.includes(current+1))arr.push(current+1);
 localStorage.setItem("kea_practiced",JSON.stringify(arr));
 }
+let activeFrenchUtterance = null;
+let frenchSpeakTimer = null;
+
 function speak(t){
-if(!window.speechSynthesis){alert("النطق غير مدعوم في هذا المتصفح");return}
-let u=new SpeechSynthesisUtterance(t);
-u.lang="fr-FR";
-u.rate=.82;
-speechSynthesis.cancel();
-speechSynthesis.speak(u);
+const synth = window.speechSynthesis;
+if(!synth || !window.SpeechSynthesisUtterance){
+alert("النطق غير مدعوم في هذا المتصفح");
+return;
+}
+const text = String(t || "").trim();
+if(!text) return;
+
+// إلغاء النطق السابق، ثم الانتظار قليلًا قبل بدء الكلمة الجديدة
+// لتجنب مشكلة عدم استجابة أول ضغطة في بعض إصدارات Chrome.
+if(frenchSpeakTimer) clearTimeout(frenchSpeakTimer);
+synth.cancel();
+activeFrenchUtterance = null;
+
+const startSpeaking = () => {
+const utterance = new SpeechSynthesisUtterance(text);
+utterance.lang = "fr-FR";
+utterance.rate = .82;
+utterance.pitch = 1;
+utterance.volume = 1;
+
+const frenchVoice = synth.getVoices().find(v => /^fr([-_]|$)/i.test(v.lang));
+if(frenchVoice) utterance.voice = frenchVoice;
+
+activeFrenchUtterance = utterance;
+utterance.onend = () => {
+if(activeFrenchUtterance === utterance) activeFrenchUtterance = null;
+};
+utterance.onerror = () => {
+if(activeFrenchUtterance === utterance) activeFrenchUtterance = null;
+};
+
+synth.resume();
+synth.speak(utterance);
+};
+
+// بعض المتصفحات لا تُحمّل الأصوات إلا بعد أول طلب؛ ننتظرها قليلًا
+// مع مهلة احتياطية حتى لا يظل زر النطق معلقًا.
+let voicesReady = synth.getVoices().length > 0;
+if(voicesReady){
+frenchSpeakTimer = setTimeout(startSpeaking, 120);
+}else{
+let finished = false;
+const onVoicesChanged = () => {
+if(finished) return;
+finished = true;
+synth.removeEventListener("voiceschanged", onVoicesChanged);
+frenchSpeakTimer = setTimeout(startSpeaking, 120);
+};
+synth.addEventListener("voiceschanged", onVoicesChanged);
+frenchSpeakTimer = setTimeout(() => {
+if(finished) return;
+finished = true;
+synth.removeEventListener("voiceschanged", onVoicesChanged);
+startSpeaking();
+}, 350);
+}
 }
 function makeChoices(correct,pool){
 let choices=[correct];
