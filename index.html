@@ -131,6 +131,9 @@ button:disabled{opacity:.38;cursor:not-allowed}
    <button onclick="menuFeature('profilePanel')">👤 الملف الشخصي</button>
    <button onclick="menuFeature('badgesPanel')">🏅 الإنجازات والأوسمة</button>
    <button onclick="menuFeature('shopPanel')">🛒 متجر المكافآت</button>
+   <button onclick="menuFeature('characterShopPanel')">👕 متجر الشخصيات</button>
+   <button onclick="menuFeature('vocabularyPanel')">📖 دفتر الكلمات</button>
+   <button onclick="menuFeature('rankPanel')">🎖️ نظام الرتب</button>
    <button onclick="menuFeature('certificatesPanel')">🎓 الشهادات</button>
    <button onclick="changeName();closeQuickMenu()">✏️ تغيير الاسم</button>
   </div>
@@ -152,6 +155,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="stat"><b id="points">0</b><small>النقاط</small></div>
 <div class="stat"><b id="streakCount">0 🔥</b><small>أيام متتالية</small></div>
 </div>
+<div class="feature-card" style="margin-top:12px;display:flex;align-items:center;gap:12px"><span id="homeRankIcon" style="font-size:30px">🌱</span><div><b id="homeRankName">رتبتك: مبتدئ</b><small class="muted" style="display:block">تتطور رتبتك تلقائيًا مع جمع النقاط</small></div><button class="dark" style="margin-right:auto" onclick="showFeature('rankPanel')">عرض الرتب</button></div>
 </div>
 <div class="panel" id="leaderboardPanel">
 <h2>🏆 لوحة المتصدرين | LEADERBOARD</h2>
@@ -165,6 +169,9 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <button class="secondary" onclick="showFeature('profilePanel')">👤 ملفي الشخصي</button>
 <button class="secondary" onclick="showFeature('badgesPanel')">🏅 إنجازاتي</button>
 <button class="secondary" onclick="showFeature('shopPanel')">🛒 متجر المكافآت</button>
+<button class="secondary" onclick="showFeature('characterShopPanel')">👕 متجر الشخصيات</button>
+<button class="secondary" onclick="showFeature('vocabularyPanel')">📖 دفتر الكلمات</button>
+<button class="secondary" onclick="showFeature('rankPanel')">🎖️ رتبتي</button>
 <button class="secondary" onclick="showFeature('certificatesPanel')">🎓 شهاداتي</button>
 <button class="secondary" onclick="showFeature('pronunciationPanel')">🎤 تحدي النطق</button>
 <button class="secondary" onclick="showFeature('listeningPanel')">🎧 اختبار الاستماع</button>
@@ -181,6 +188,9 @@ button:disabled{opacity:.38;cursor:not-allowed}
 <div class="section-title-row"><h2>🛒 متجر المكافآت</h2><span class="muted">رصيدك: ⭐ <b id="shopStars">0</b></span></div>
 <p class="muted">استخدم النجوم التي جمعتها لشراء عناصر تجميلية لملفك الشخصي.</p><div id="shopGrid" class="shop-grid"></div>
 </div>
+<div class="panel hidden" id="vocabularyPanel"><div class="section-title-row"><h2>📖 دفتر الكلمات الفرنسية</h2><span class="muted" id="vocabCount">0 كلمة</span></div><p class="muted">كل كلمة تدرسها تُحفظ هنا تلقائيًا للمراجعة.</p><input id="vocabSearch" placeholder="ابحث عن كلمة فرنسية أو معناها..." oninput="renderVocabulary()"><div id="vocabularyList"></div><button class="dark" onclick="clearVocabulary()">مسح الكلمات المحفوظة</button></div>
+<div class="panel hidden" id="characterShopPanel"><div class="section-title-row"><h2>👕 متجر الشخصيات</h2><span class="muted">رصيدك: ⭐ <b id="characterShopStars">0</b></span></div><p class="muted">اشترِ شخصيات جديدة وعيّنها لتظهر في ملفك الشخصي.</p><div class="shop-grid" id="characterShopGrid"></div></div>
+<div class="panel hidden" id="rankPanel"><div class="section-title-row"><h2>🎖️ نظام الرتب</h2><span class="muted">YOUR RANK</span></div><div class="feature-card center"><div style="font-size:54px" id="rankIcon">🌱</div><h2 id="rankName">مبتدئ</h2><p id="rankPoints" class="muted">0 نقطة</p><div class="progress"><i id="rankProgress"></i></div><p id="rankNext" class="muted"></p></div><div id="rankList"></div></div>
 <div class="panel hidden" id="certificatesPanel">
 <div class="section-title-row"><h2>🎓 شهاداتي</h2><span class="muted">CERTIFICATES</span></div>
 <p class="muted">تحصل على شهادة عند إكمال المستويات المحددة: 2، 5، 8، 10، 15، 17، 18، 20، 22، 24، 25.</p><div id="certificateGrid" class="certificate-grid"></div>
@@ -316,6 +326,7 @@ const L=[
 let name="",current=0,stars=0,points=0,unlocked=1,completed=[],qs=[],qi=0,score=0,quizMode="practice",pickedWords=[],usedWords=[];
 const $=id=>document.getElementById(id);
 function load(){
+if(!localStorage.getItem("kea_character_owned"))localStorage.setItem("kea_character_owned",JSON.stringify(["char_student"]));
 name=localStorage.getItem("kea_name")||"";
 stars=+(localStorage.getItem("kea_stars")||0);
 points=+(localStorage.getItem("kea_points")||0);
@@ -425,6 +436,7 @@ $("stars").textContent=stars;
 $("points").textContent=points;
 const streakEl=$("streakCount");if(streakEl)streakEl.textContent=getLearningStreak()+" 🔥";
 $("done").textContent=completed.length+"/25";
+const homeRank=[...ACADEMY_RANKS].reverse().find(r=>points>=r.min)||ACADEMY_RANKS[0];if($("homeRankIcon"))$("homeRankIcon").textContent=homeRank.icon;if($("homeRankName"))$("homeRankName").textContent="رتبتك: "+homeRank.name;
 $("levelGrid").innerHTML="";
 L.forEach((l,i)=>{
 let b=document.createElement("button");
@@ -447,6 +459,7 @@ $("lessonProgress").style.width=((i+1)/25*100)+"%";
 $("words").innerHTML="";
 L[i][3].forEach(w=>{
 let [fr,ar]=w.split("|");
+saveVocabularyWord(fr,ar,i+1);
 let d=document.createElement("div");
 d.className="word";
 let word=document.createElement("div");
@@ -499,67 +512,13 @@ try{arr=JSON.parse(localStorage.getItem("kea_practiced")||"[]")}catch(e){}
 if(!arr.includes(current+1))arr.push(current+1);
 localStorage.setItem("kea_practiced",JSON.stringify(arr));
 }
-let activeFrenchUtterance = null;
-let frenchSpeakTimer = null;
-
 function speak(t){
-const synth = window.speechSynthesis;
-if(!synth || !window.SpeechSynthesisUtterance){
-alert("النطق غير مدعوم في هذا المتصفح");
-return;
-}
-const text = String(t || "").trim();
-if(!text) return;
-
-// إلغاء النطق السابق، ثم الانتظار قليلًا قبل بدء الكلمة الجديدة
-// لتجنب مشكلة عدم استجابة أول ضغطة في بعض إصدارات Chrome.
-if(frenchSpeakTimer) clearTimeout(frenchSpeakTimer);
-synth.cancel();
-activeFrenchUtterance = null;
-
-const startSpeaking = () => {
-const utterance = new SpeechSynthesisUtterance(text);
-utterance.lang = "fr-FR";
-utterance.rate = .82;
-utterance.pitch = 1;
-utterance.volume = 1;
-
-const frenchVoice = synth.getVoices().find(v => /^fr([-_]|$)/i.test(v.lang));
-if(frenchVoice) utterance.voice = frenchVoice;
-
-activeFrenchUtterance = utterance;
-utterance.onend = () => {
-if(activeFrenchUtterance === utterance) activeFrenchUtterance = null;
-};
-utterance.onerror = () => {
-if(activeFrenchUtterance === utterance) activeFrenchUtterance = null;
-};
-
-synth.resume();
-synth.speak(utterance);
-};
-
-// بعض المتصفحات لا تُحمّل الأصوات إلا بعد أول طلب؛ ننتظرها قليلًا
-// مع مهلة احتياطية حتى لا يظل زر النطق معلقًا.
-let voicesReady = synth.getVoices().length > 0;
-if(voicesReady){
-frenchSpeakTimer = setTimeout(startSpeaking, 120);
-}else{
-let finished = false;
-const onVoicesChanged = () => {
-if(finished) return;
-finished = true;
-synth.removeEventListener("voiceschanged", onVoicesChanged);
-frenchSpeakTimer = setTimeout(startSpeaking, 120);
-};
-synth.addEventListener("voiceschanged", onVoicesChanged);
-frenchSpeakTimer = setTimeout(() => {
-if(finished) return;
-finished = true;
-synth.removeEventListener("voiceschanged", onVoicesChanged);
-startSpeaking();
-}, 350);
-}
+if(!window.speechSynthesis){alert("النطق غير مدعوم في هذا المتصفح");return}
+let u=new SpeechSynthesisUtterance(t);
+u.lang="fr-FR";
+u.rate=.82;
+speechSynthesis.cancel();
+speechSynthesis.speak(u);
 }
 function makeChoices(correct,pool){
 let choices=[correct];
@@ -844,6 +803,22 @@ function escapeHTML(s){
 return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
+const ACADEMY_RANKS=[
+{min:0,name:'مبتدئ',icon:'🌱'},{min:50,name:'متعلم نشيط',icon:'📘'},{min:150,name:'مستكشف الفرنسية',icon:'🧭'},{min:300,name:'متحدث واعد',icon:'🗣️'},{min:500,name:'خبير الفرنسية',icon:'🎓'},{min:800,name:'بطل الأكاديمية',icon:'🏆'},{min:1200,name:'أسطورة الفرنسية',icon:'👑'}
+];
+const CHARACTER_ITEMS=[
+{id:'char_student',icon:'🧑‍🎓',name:'الطالب الكلاسيكي',price:0},{id:'char_fox',icon:'🦊',name:'الثعلب الذكي',price:80},{id:'char_panda',icon:'🐼',name:'الباندا المرح',price:90},{id:'char_lion',icon:'🦁',name:'الأسد الشجاع',price:120},{id:'char_robot',icon:'🤖',name:'الروبوت الذكي',price:140},{id:'char_dragon',icon:'🐉',name:'التنين الأسطوري',price:180},{id:'char_penguin',icon:'🐧',name:'البطريق الفرنسي',price:100},{id:'char_unicorn',icon:'🦄',name:'وحيد القرن',price:160}
+];
+function getVocabulary(){try{return JSON.parse(localStorage.getItem('kea_vocabulary')||'[]')}catch(e){return []}}
+function saveVocabularyWord(fr,ar,level){let words=getVocabulary();if(!words.some(x=>x.fr.toLowerCase()===fr.toLowerCase())){words.push({fr,ar,level,addedAt:Date.now()});saveFeatureData('kea_vocabulary',words)}}
+function renderVocabulary(){const host=$('vocabularyList');if(!host)return;const q=($('vocabSearch')?.value||'').trim().toLowerCase();const all=getVocabulary();const shown=all.filter(w=>w.fr.toLowerCase().includes(q)||w.ar.includes(q));$('vocabCount').textContent=all.length+' كلمة محفوظة';host.innerHTML=shown.length?shown.map(w=>`<div class="word"><div><b>${escapeHTML(w.fr)}</b><br><span>${escapeHTML(w.ar)}</span><small class="muted" style="display:block">المستوى ${w.level}</small></div><button class="secondary" onclick="speak('${String(w.fr).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">🔊</button></div>`).join(''):'<p class="muted">لا توجد كلمات مطابقة. ادرس درسًا جديدًا لإضافة الكلمات تلقائيًا.</p>'}
+function clearVocabulary(){if(!confirm('هل تريد مسح دفتر الكلمات؟'))return;localStorage.removeItem('kea_vocabulary');renderVocabulary()}
+function getCharacterOwned(){try{return JSON.parse(localStorage.getItem('kea_character_owned')||'["char_student"]')}catch(e){return ['char_student']}}
+function renderCharacterShop(){const owned=getCharacterOwned(),current=localStorage.getItem('kea_avatar')||'👨‍🎓';$('characterShopStars').textContent=stars;$('characterShopGrid').innerHTML=CHARACTER_ITEMS.map(c=>{const have=owned.includes(c.id),active=current===c.icon;return `<div class="shop-item"><span class="badge-icon">${c.icon}</span><b>${c.name}</b><div class="price">${c.price?`⭐ ${c.price}`:'مجانية'}</div>${have?`<button class="secondary" onclick="equipCharacter('${c.id}')">${active?'مفعّلة ✓':'اختيار الشخصية'}</button>`:`<button onclick="buyCharacter('${c.id}')" ${stars<c.price?'disabled':''}>شراء الشخصية</button>`}</div>`}).join('')}
+function buyCharacter(id){const c=CHARACTER_ITEMS.find(x=>x.id===id);if(!c)return;let owned=getCharacterOwned();if(owned.includes(id))return;if(stars<c.price){alert('نجومك غير كافية.');return;}if(!confirm(`شراء ${c.name} مقابل ${c.price} نجمة؟`))return;stars-=c.price;owned.push(id);saveFeatureData('kea_character_owned',owned);save();syncLeaderboard();equipCharacter(id);render();renderCharacterShop()}
+function equipCharacter(id){const c=CHARACTER_ITEMS.find(x=>x.id===id);if(!c||!getCharacterOwned().includes(id))return;localStorage.setItem('kea_avatar',c.icon);renderCharacterShop();renderProfile()}
+function renderRanks(){const current=[...ACADEMY_RANKS].reverse().find(r=>points>=r.min)||ACADEMY_RANKS[0],idx=ACADEMY_RANKS.findIndex(r=>r.name===current.name),next=ACADEMY_RANKS[idx+1];$('rankIcon').textContent=current.icon;$('rankName').textContent=current.name;$('rankPoints').textContent=points+' نقطة';$('rankProgress').style.width=next?Math.min(100,(points-current.min)/(next.min-current.min)*100)+'%':'100%';$('rankNext').textContent=next?`تحتاج ${next.min-points} نقطة للوصول إلى رتبة ${next.name}`:'وصلت إلى أعلى رتبة! 👑';$('rankList').innerHTML=ACADEMY_RANKS.map(r=>`<div class="word" style="opacity:${points>=r.min?1:.48}"><b>${r.icon} ${r.name}</b><span>${r.min} نقطة ${points>=r.min?'✓ مفتوحة':'🔒'}</span></div>`).join('')}
+
 const BADGES=[
 {id:'first',icon:'🌟',title:'البداية القوية',desc:'إكمال أول مستوى',test:()=>completed.length>=1},
 {id:'five',icon:'🎖️',title:'متعلم نشيط',desc:'إكمال 5 مستويات',test:()=>completed.length>=5},
@@ -916,11 +891,14 @@ document.addEventListener('click',function(event){
  if(menu&&!menu.contains(event.target))closeQuickMenu();
 });
 function showFeature(id){
- ['profilePanel','badgesPanel','shopPanel','certificatesPanel','pronunciationPanel','listeningPanel'].forEach(x=>$(x).classList.add('hidden'));
+ ['profilePanel','badgesPanel','shopPanel','certificatesPanel','pronunciationPanel','listeningPanel','vocabularyPanel','characterShopPanel','rankPanel'].forEach(x=>$(x).classList.add('hidden'));
  $(id).classList.remove('hidden');
  if(id==='profilePanel')renderProfile();
  if(id==='badgesPanel')renderBadges();
  if(id==='shopPanel')renderShop();
+ if(id==='vocabularyPanel')renderVocabulary();
+ if(id==='characterShopPanel')renderCharacterShop();
+ if(id==='rankPanel')renderRanks();
  if(id==='certificatesPanel')renderCertificates();
  if(id==='pronunciationPanel')startPronunciation();
  if(id==='listeningPanel')startListening();
